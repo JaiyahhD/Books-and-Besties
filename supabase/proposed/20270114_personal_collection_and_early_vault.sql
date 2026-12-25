@@ -97,6 +97,7 @@ grant execute on function public.society_publish_personal_book(uuid) to authenti
 -- the existing two-total / one-physical Central calendar-month limit unchanged.
 update public.society_shop_items set opens_at=now()
 where id::text like 'bba20270-0000-4000-8000-%'
+and kind<>'ticket'
 and opens_at='2027-01-01 00:00:00-06'::timestamptz
 and now()<opens_at;
 
