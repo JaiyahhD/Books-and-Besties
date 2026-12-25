@@ -250,6 +250,11 @@
       if(r.error){target.innerHTML='<p>Reading stats unavailable.</p>'+link("shelves.html","Open my shelves","bb-btn light");return;}
       rows.push(...(r.data||[]));if((r.data||[]).length<500)break;
     }
+    for(let range=0;range<20000;range+=500){
+      const r=await client.from("society_personal_books").select("shelf_status,pages_read,completed_on").eq("user_id",user.id).range(range,range+499);
+      if(r.error)break;
+      rows.push(...(r.data||[]));if((r.data||[]).length<500)break;
+    }
     const completed=rows.filter(x=>x.shelf_status==="completed"),yr=String(edition.year);
     const stats=[["Books on shelf",rows.length],["Currently reading",rows.filter(x=>x.shelf_status==="currently_reading").length],["Books completed",completed.length],["Pages logged",completed.reduce((sum,x)=>sum+(Number(x.pages_read)||0),0)]];
     target.innerHTML=stats.map(([l,n])=>'<div class="bb-stat"><span>'+l+'</span><strong>'+number(n)+'</strong></div>').join("")+link("society-bookshelf.html","My Bookshelf","bb-btn light");

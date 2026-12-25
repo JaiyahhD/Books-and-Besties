@@ -810,3 +810,12 @@ body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important
 .vault-message{background:linear-gradient(140deg,#fae3ed,#fff3db);border:1px solid #dab792;border-radius:12px;padding:14px;color:#68364d}.vault-message h3{margin:0 0 6px;font-family:Georgia;color:#852b5a}.vault-message p{margin:4px 0}
 .vault-reveal{border:1px solid #d3af71;background:#42213f;color:#ffdfa0;padding:10px;border-radius:9px;font-weight:700}
 body[data-bb-frame=rose] .bbs-avatar{outline-color:#e78aaf}body[data-bb-frame=midnight] .bbs-avatar{outline-color:#6056a2}body[data-bb-frame=violet] .bbs-avatar{outline-color:#b876ce}body[data-bb-frame=emerald] .bbs-avatar{outline-color:#558e75}
+
+/* Personal collection: explicit private entry and sharing modes. */
+#addPanel #addBookModes{margin:10px 0 14px}
+#addPersonalForm[hidden],#addShelfForm[hidden],#shelfPagination[hidden]{display:none!important}
+.private-book-description{border:1px solid var(--bb-line,#d5ac92);border-radius:9px;background:#fff9f5;padding:8px 10px;margin:8px 0;color:#77364f}
+.private-book-description summary{cursor:pointer;font-weight:700;font-size:13px}
+.private-book-description[open] summary{margin-bottom:10px}
+.private-book-description textarea{min-height:64px;width:100%;box-sizing:border-box}
+#shelfPagination{justify-content:center;align-items:center;margin-top:15px}
