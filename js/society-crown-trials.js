@@ -91,7 +91,7 @@
    const answer=detail.querySelector("[data-attempt]");if(answer)answer.onsubmit=e=>{e.preventDefault();doAction(answer,()=>submit(t,g,String(new FormData(answer).get("answer")||"")))};
    if(odyssey&&g.prompt){wireEdit(t,g);loadOdyssey(t,g,seq)}
   }
-  async function refresh(){const seq=++version;try{const result=await rpc(preview?"society_crown_trial_preview":"society_crown_trial_state",preview?{p_season:season.id}:{p_season:season.id,p_team:team});if(seq!==version||!root.isConnected)return;rows=result||[];draw()}catch(e){message("Crown Trials unavailable: "+(e.message||"Install the private Crown Trials SQL update."))}}
+  async function refresh(){const seq=++version;try{const result=await rpc(preview?"society_crown_trial_preview":"society_crown_trial_state",preview?{p_season:season.id}:{p_season:season.id,p_team:team});if(seq!==version||!root.isConnected)return;rows=result||[];draw()}catch(e){message((e.code==="PGRST202"||String(e.message||"").includes("schema cache"))?(staff?"Crown Trials API is missing from Supabase. Run the complete private January Crown Trials & Odyssey SQL in the B&B project, then reload the API schema and refresh.":"Crown Trials are being prepared by HQ. Please check again soon."):"Crown Trials unavailable: "+(e.message||"Please retry."))}}
   root.querySelector("[data-trial-refresh]").onclick=()=>refresh();
   await refresh();
   if(!preview)interval=setInterval(()=>{if(!root.isConnected){clearInterval(interval);return}if(!document.hidden&&!root.closest("[hidden]")&&!busy&&!detail.querySelector("form"))refresh()},30000);

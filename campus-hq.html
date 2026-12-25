@@ -1424,13 +1424,13 @@
           <!-- PHASE 8.4D: CAMPUS COMMUNICATIONS STUDIO -->
           <section class="section" id="section-communications">
             <h2 class="section-heading">📬 Campus Communications Studio</h2>
-            <p class="section-description">The Dean's publishing desk for campus-wide announcements. Draft, schedule, publish, edit and archive using your existing Campus Buzz and Campus Mail system.</p>
+            <p class="section-description">The Dean's publishing desk for campus-wide announcements. Draft, schedule, publish, edit and archive using your existing Society Bulletin and Society Notices system.</p>
             <p class="notice" id="commsGate" role="status" aria-live="polite">Checking administrator access...</p>
             <div id="commsWorkspace" hidden>
               <div class="stats">
                 <div class="stat"><strong id="commsDraftCount">—</strong><span>DRAFTS</span></div>
                 <div class="stat"><strong id="commsScheduledCount">—</strong><span>SCHEDULED</span></div>
-                <div class="stat"><strong id="commsPublishedCount">—</strong><span>LIVE ON BUZZ</span></div>
+                <div class="stat"><strong id="commsPublishedCount">—</strong><span>PUBLISHED</span></div>
                 <div class="stat"><strong id="commsArchivedCount">—</strong><span>ARCHIVED</span></div>
               </div>
               <div class="panel"><div class="panel-head">💌 THE ANNOUNCEMENT ATELIER</div><div class="panel-body">
@@ -1440,7 +1440,7 @@
                   <label class="field"><span>Announcement title</span><input id="commsTitle" required maxlength="150" placeholder="Something fabulous is happening on campus..."></label>
                   <label class="field"><span>Message for your Besties</span><textarea id="commsMessage" required maxlength="2000" style="min-height:160px" placeholder="Give the Besties all the details..."></textarea></label>
                   <label class="field" id="commsScheduleField"><span>Scheduled publication (your local time)</span><input id="commsSchedule" type="datetime-local"></label>
-                  <p class="mini">Publishing sends individual Campus Mail messages to approved Besties. Editing a published Buzz post will not change mail already delivered. Scheduled posts are checked approximately every minute.</p>
+                  <p class="mini">Publishing sends individual Society Notices messages to approved Besties. Editing a published Buzz post will not change mail already delivered. Scheduled posts are checked approximately every minute.</p>
                   <div class="actions">
                     <button class="btn light" type="button" id="commsSaveDraft">🎀 Save Draft</button>
                     <button class="btn secondary" type="button" id="commsScheduleBtn">🗓️ Schedule</button>
@@ -1502,14 +1502,14 @@
                   <h4>📣 LIVE CAMPUS ANNOUNCEMENTS</h4>
 
                   <p class="mini">
-                    Administrators can publish announcements to Campus Buzz
-                    and every approved Bestie's Campus Mail inbox.
+                    Administrators can publish announcements to Society Bulletin
+                    and every approved Bestie's Society Notices inbox.
                     Publishing is immediate.
                   </p>
 
 
                   <p id="announcementAccess" class="mini" role="status">
-                    💗 Campus Buzz and Campus Mail publishing are connected.
+                    💗 Society Bulletin and Society Notices publishing are connected.
                     Administrator access required.
                   </p>
 
@@ -1553,7 +1553,7 @@
 
                 <p class="mini">
                   📣 Campus announcements publish to both
-                  Campus Buzz and approved Besties' Campus Mail.
+                  Society Bulletin and approved Besties' Society Notices.
                   The Dean's Office reporting system is being connected.
                 </p>
 
@@ -2698,7 +2698,7 @@
       $('commsPublishBtn').hidden = record.publication_status === 'published';
       $('commsSaveEdit').hidden = false;
       $('commsScheduleField').hidden = record.publication_status === 'published';
-      say('commsFeedback',record.publication_status === 'published' ? 'Changes update Campus Buzz only; previously delivered mail stays unchanged.' : 'Changes are not saved until you choose an action.');
+      say('commsFeedback',record.publication_status === 'published' ? 'Changes update Society Bulletin only; previously delivered mail stays unchanged.' : 'Changes are not saved until you choose an action.');
       document.getElementById('section-communications').scrollIntoView({behavior:'smooth',block:'start'});
     }
     function render() {
@@ -2722,6 +2722,7 @@
         if (r.publication_status === 'scheduled') add('↩️ Return to Draft', () => act('unschedule',r.id));
         if (r.publication_status === 'draft' || r.publication_status === 'scheduled') add('📣 Publish Now', () => act('publish',r.id),'btn secondary');
         if (r.publication_status !== 'archived') add('📦 Archive', () => act('archive',r.id),'btn danger');
+        else add('Delete archived',()=>act('delete',r.id),'btn danger');
         item.append(title,tag,body,meta,actions); root.append(item);
       }
     }
@@ -2729,7 +2730,7 @@
       say('commsRegistryStatus','Refreshing announcements...');
       const {data,error} = await client.from('campus_announcements')
         .select('id,title,message,publication_status,scheduled_for,published_at,created_at,updated_at,archived_at')
-        .order('created_at',{ascending:false}).limit(500);
+        .is('society_deleted_at',null).order('created_at',{ascending:false}).limit(500);
       if (error) throw error;
       records = data || [];
       render();
@@ -2746,9 +2747,9 @@
     }
     async function act(type,id) {
       const r = records.find(x=>x.id===id); if (!r) return;
-      const prompts = {publish:'Publish "'+r.title+'" now and deliver Campus Mail to all approved Besties?',archive:'Archive "'+r.title+'"? Existing Campus Mail will remain.',unschedule:'Return "'+r.title+'" to drafts?'};
+      const prompts = {publish:'Publish "'+r.title+'" now and deliver Society Notices to all approved Besties?',archive:'Archive "'+r.title+'"? Existing Society Notices will remain.',unschedule:'Return "'+r.title+'" to drafts?',delete:'Delete this archived announcement from the registry? Previously delivered Society Notices will remain.'};
       if (!window.confirm(prompts[type])) return;
-      const names = {publish:'admin_publish_campus_announcement',archive:'admin_archive_campus_announcement',unschedule:'admin_unschedule_campus_announcement'};
+      const names = {publish:'admin_publish_campus_announcement',archive:'admin_archive_campus_announcement',unschedule:'admin_unschedule_campus_announcement',delete:'society_delete_archived_announcement'};
       await run(()=>rpc(names[type],{p_announcement_id:id}), '💗 Announcement updated successfully.');
     }
     async function saveDraft() {
@@ -2776,7 +2777,7 @@
     async function publish() {
       const {title,message}=validate();
       const r = activeRecord();
-      if (!window.confirm('Publish this announcement NOW and deliver a Campus Mail notification to every approved Bestie?')) return;
+      if (!window.confirm('Publish this announcement NOW and deliver a Society Notices notification to every approved Bestie?')) return;
       if (r) {
         await saveEdit();
         await rpc('admin_publish_campus_announcement',{p_announcement_id:r.id});
@@ -2787,17 +2788,17 @@
     async function init() {
       client = window.BB_CAMPUS_CLIENT;
       if (!client) {say('commsGate','⚠️ Staff database connection unavailable.');return;}
-      const {data,error} = await client.rpc('is_campus_admin');
-      if (error) {say('commsGate','⚠️ Could not verify administrator access: '+errorText(error));return;}
+      const {data,error} = await client.rpc('society_manage',{p_scope:'communications'});
+      if (error) {say('commsGate','⚠️ Could not verify staff communications access: '+errorText(error));return;}
       admin = data === true;
-      if (!admin) {say('commsGate','🔒 Communications publishing is reserved for campus administrators.');return;}
+      if (!admin) {say('commsGate','🔒 Communications publishing is reserved for approved High Council staff.');return;}
       $('commsWorkspace').hidden=false;
-      say('commsGate','💗 Administrator verified. Your publishing desk is ready!');
+      say('commsGate','💗 Staff verified. Your publishing desk is ready!');
       $('commsEditor').addEventListener('submit',e=>e.preventDefault());
       $('commsSaveDraft').addEventListener('click',()=>run(saveDraft,'🎀 Draft saved!'));
       $('commsSaveEdit').addEventListener('click',()=>run(saveEdit,'💗 Changes saved!'));
       $('commsScheduleBtn').addEventListener('click',()=>run(schedule,'🗓️ Announcement scheduled!'));
-      $('commsPublishBtn').addEventListener('click',()=>run(publish,'📣 Announcement published and Campus Mail sent!'));
+      $('commsPublishBtn').addEventListener('click',()=>run(publish,'📣 Announcement published and Society Notices sent!'));
       $('commsClear').addEventListener('click',reset);
       $('commsRefresh').addEventListener('click',()=>refresh().catch(e=>say('commsRegistryStatus','⚠️ '+errorText(e))));
       $('commsFilter').addEventListener('change',render);

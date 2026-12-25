@@ -302,15 +302,30 @@
   function teamEmblem(name,index=0){return {blood:8,root:0,oath:15}[teamTint(name,index)];}
   async function loadCrownSubmenu(){
     if(!approved()||window.parent!==window)return;
-    const r=await client.from("crown_seasons").select("id").eq("starts_on",edition.start).maybeSingle();
-    if(r.error||!r.data)return;
-    const m=await client.rpc("society_my_team",{p_season:r.data.id});if(m.error||!m.data)return;
-    const t=await client.from("crown_teams").select("name").eq("id",m.data).eq("season_id",r.data.id).maybeSingle();
-    if(t.error||!t.data)return;
-    if($("bbs-my-team"))$("bbs-my-team").remove();
-    const a=document.createElement("a");a.id="bbs-my-team";a.className="bbs-link bbs-crown-rules bbs-my-team"+(route==="team-chambers.html"?" active":"");a.dataset.teamTint=teamTint(t.data.name);a.href=to("team-chambers.html");a.title=t.data.name;if(route==="team-chambers.html")a.setAttribute("aria-current","page");
-    a.innerHTML='<span class="bbs-symbol" aria-hidden="true">♛</span><span class="bbs-link-label">'+esc(t.data.name)+'</span>';
-    const rules=$("bbs-nav").querySelector('a[href$="crown-society.html"]');rules?.after(a);
+    const params=new URLSearchParams(location.search),chosen=isStaff()&&params.get("staff")==="1"&&/^[0-9a-f-]{36}$/i.test(params.get("season")||"")?params.get("season"):null;
+    let seasonQuery=client.from("crown_seasons").select("id");
+    seasonQuery=chosen?seasonQuery.eq("id",chosen):seasonQuery.eq("starts_on",edition.start);
+    const r=await seasonQuery.maybeSingle();if(r.error||!r.data)return;
+    const season=r.data.id,m=await client.rpc("society_my_team",{p_season:season}),myTeam=m.error?null:m.data;
+    let teams=[];
+    if(isStaff()){
+      const staffTeams=await client.rpc("society_hq_scores",{p_season:season});
+      if(!staffTeams.error&&Array.isArray(staffTeams.data))teams=staffTeams.data.map(t=>({id:t.team_id,name:t.team_name}));
+    }
+    if(!teams.length&&myTeam){const t=await client.from("crown_teams").select("id,name").eq("id",myTeam).eq("season_id",season).maybeSingle();if(!t.error&&t.data)teams=[t.data]}
+    teams.sort((a,b)=>(a.id===myTeam?-1:b.id===myTeam?1:0)||a.name.localeCompare(b.name));
+    $("bbs-nav").querySelectorAll("[data-crown-team]").forEach(x=>x.remove());
+    const rules=$("bbs-nav").querySelector('a[href$="crown-society.html"]');if(!rules)return;
+    let last=rules;
+    const activeTeam=params.get("team")||myTeam||(isStaff()?teams[0]?.id:null);
+    for(const t of teams){
+      const a=document.createElement("a");a.dataset.crownTeam=t.id;a.dataset.teamTint=teamTint(t.name);
+      const active=route==="team-chambers.html"&&activeTeam===t.id;
+      a.className="bbs-link bbs-crown-rules bbs-my-team"+(active?" active":"");a.href=to(isStaff()?"team-chambers.html?staff=1&season="+encodeURIComponent(season)+"&team="+encodeURIComponent(t.id):"team-chambers.html");a.title=t.name;
+      if(active)a.setAttribute("aria-current","page");
+      a.innerHTML='<span class="bbs-symbol" aria-hidden="true">♛</span><span class="bbs-link-label">'+esc(t.name)+(isStaff()&&t.id===myTeam?'<small class="bbs-team-own">My team</small>':"")+'</span>';
+      last.after(a);last=a;
+    }
   }
   async function crownAnnouncements(season,element){
     const r=await client.from("society_crown_announcements").select("id,title,body,created_at").eq("season_id",season.id).order("created_at",{ascending:false}).limit(30);

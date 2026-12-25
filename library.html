@@ -497,7 +497,7 @@
             const adminCheck = await client.rpc('is_campus_admin');
             if (adminCheck.error) { console.warn('Could not check High Council access:', adminCheck.error); status('catalogStatus', 'Admin check failed: ' + adminCheck.error.message, 'error'); }
             isAdmin = !adminCheck.error && adminCheck.data === true;
-            const staffCheck=await client.from("campus_staff").select("role").eq("user_id",result.user.id).maybeSingle();isStaff=isAdmin||(!staffCheck.error&&["admin","moderator"].includes(staffCheck.data?.role));
+            const [staffCheck,editorial]=await Promise.all([client.from("campus_staff").select("role").eq("user_id",result.user.id).maybeSingle(),client.rpc("society_manage",{p_scope:"editorial"})]);isStaff=isAdmin||(!editorial.error&&editorial.data===true)||(!staffCheck.error&&["admin","moderator"].includes(staffCheck.data?.role));
             await load(true);
         })().catch(error => { console.error(error); const n = document.getElementById('campusGateMessage'); if (n) n.textContent = 'Unable to open Grand Library: ' + error.message; });
     </script>

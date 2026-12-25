@@ -1,0 +1,31 @@
+:root{color-scheme:dark;--night:#23182e;--plum:#39162b;--gold:#e1ba7a;--cream:#fff4e0;--pink:#f1bbd5;--rose:#a94c78;--paper:#fff9f1}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body.society-auth{padding:clamp(18px,4vw,40px) 16px;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 8% 10%,#793a6055,transparent 50%),radial-gradient(ellipse at 90% 85%,#643a6c66,transparent 45%),linear-gradient(164deg,#39162b,#23182e 62%,#401930);color:var(--cream);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body.society-auth:before{content:"";position:fixed;inset:0;background:linear-gradient(120deg,#24182de8,#39162bd9),url('../assets/society-hall-art.webp') center/cover;opacity:.38;pointer-events:none;z-index:0}
+.society-auth main{z-index:1;width:min(100%,490px);min-width:0;margin:auto}
+.society-auth .login-card,.society-auth .admissions-card,.society-auth main.card{padding:clamp(22px,5vw,36px);border:1px solid #bf945a;border-radius:20px;background:linear-gradient(155deg,#4c233f,#2c1e35 68%);color:var(--cream);box-shadow:inset 0 0 0 3px #d4a56623,0 20px 70px #110916a0;text-align:center;width:100%;max-width:490px}
+.society-auth .login-logo,.society-auth .admissions-logo,.society-auth .logo{width:88px;height:94px;object-fit:contain;margin:0 auto 8px;filter:drop-shadow(0 6px 10px #10071970)}
+.society-auth .login-kicker,.society-auth .admissions-kicker{font-size:10px;font-weight:750;letter-spacing:2.5px;color:var(--gold);margin-bottom:7px}
+.society-auth h1{font:700 clamp(28px,6vw,39px)/1.1 Georgia,'Times New Roman',serif;color:var(--cream);overflow-wrap:anywhere;margin:10px 0}
+.society-auth .login-subtitle,.society-auth .admissions-intro,.society-auth main.card>p{color:#e4c9db;margin:10px 0 22px}
+.society-auth form{text-align:left;display:grid;gap:14px;margin-top:18px}
+.society-auth label,.society-auth .auth-label{display:block;color:#f5d9e8;font-size:13px;font-weight:650;margin:0 0 5px}
+.society-auth input{width:100%;min-width:0;padding:12px;border:1px solid #b88b9a;border-radius:9px;background:#fff8f0;color:#3a2138;font:15px system-ui,sans-serif;outline:none;color-scheme:light}
+.society-auth input:focus-visible,.society-auth button:focus-visible,.society-auth a:focus-visible{outline:2px solid #e8b875;outline-offset:3px}
+.society-auth .admissions-help{font-size:12px;color:#d9bdcf;margin:7px 0 0}
+.society-auth button{min-height:44px;width:100%;padding:12px 15px;border:1px solid #d4a66e;border-radius:10px;background:linear-gradient(135deg,#f1c1da,#d68bb6);color:#421d38;font:750 14px system-ui,sans-serif;cursor:pointer}
+.society-auth button:hover{filter:brightness(1.08)}
+.society-auth button:disabled{opacity:.6;cursor:wait}
+.society-auth a{color:#ffd5e7;text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.society-auth .login-links,.society-auth .admissions-footer,.society-auth .bb-oauth-hint{color:#d9bdce;font-size:12px;line-height:1.8;margin:16px 0 0}
+.society-auth .login-links>div{margin-top:7px}
+.society-auth .login-message,.society-auth .admissions-message{display:none;text-align:left;margin:14px 0;padding:11px;border-radius:8px;font-size:13px}
+.society-auth .login-message:not(:empty),.society-auth .admissions-message:not(:empty){display:block;color:#fff1e1;border:1px solid #b89264;background:#4d324a}
+.society-auth .login-message.error,.society-auth .admissions-message.error{border-color:#e29aa7;background:#652d43}
+.society-auth .login-message.success,.society-auth .admissions-message.success{border-color:#9bc7a9;background:#285045}
+.society-auth #message:not(:empty){padding:10px;background:#4c2f49;border:1px solid #b89264;border-radius:8px;font-size:13px;margin-top:16px;color:#fff1e0}
+.society-auth #society-oauth-login:not([hidden]){margin:18px 0 0;border-top:1px solid #b98a6866;padding-top:14px}
+.society-auth #society-oauth-login button{margin:4px 0}
+.society-auth [hidden]{display:none!important}
+@media(max-width:450px){body.society-auth{padding:12px}.society-auth .login-card,.society-auth .admissions-card,.society-auth main.card{padding:22px 17px}}
