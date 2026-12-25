@@ -28,6 +28,70 @@
     const end=year+"-"+String(month).padStart(2,"0")+"-"+new Date(year,month,0).getDate();
     return {year,month,start,end,label:months[month-1],theme:themes[month-1],vibe:vibes[month-1]};
   };
+  // The existing app uses the same origin and Auth account; no separate registration.
+  let installPrompt=null,installedThisVisit=false;
+  const standalone=()=>installedThisVisit||navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+  const embedded=window.parent!==window;
+  const mobile=matchMedia("(max-width:850px)");
+  const updatePocket=()=>{
+    document.querySelectorAll("[data-pocket-label]").forEach(e=>e.textContent=standalone()?"Pocket Edition":"Install the Pocket Edition");
+    document.querySelectorAll("[data-pocket-status]").forEach(e=>e.textContent=standalone()?"You’re in the app!":installPrompt?"Ready to install":"Open the install guide");
+  };
+  if(!embedded){
+    window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;updatePocket()});
+    window.addEventListener("appinstalled",()=>{installedThisVisit=true;installPrompt=null;updatePocket()});
+    window.addEventListener("pageshow",updatePocket);
+    matchMedia("(display-mode: standalone)").addEventListener?.("change",updatePocket);
+    const viewport=document.querySelector('meta[name="viewport"]');
+    if(viewport&&!viewport.content.includes("viewport-fit"))viewport.content+=",viewport-fit=cover";
+  }
+  async function openPocket(){
+    if(installPrompt&&!standalone()){
+      const prompt=installPrompt;installPrompt=null;
+      try{const outcome=await prompt.prompt();if(outcome?.outcome==="accepted"){updatePocket();return}}catch{}
+      updatePocket();
+    }
+    if($("bbs-pocket-dialog"))return;
+    const d=document.createElement("dialog");d.id="bbs-pocket-dialog";d.className="bb-dialog bb-pocket-dialog";
+    d.setAttribute("aria-labelledby","bbs-pocket-title");
+    d.innerHTML='<div class="bb-pocket-heading"><img src="'+to("assets/society-icon-192.png")+'" alt=""><div><h2 id="bbs-pocket-title">Magic in Your Pocket</h2><p>The Bestie Society · Pocket Edition</p></div><button class="bb-btn light" type="button" data-pocket-close aria-label="Close install guide">×</button></div>'+
+      (standalone()?'<p class="bb-pocket-installed">✦ You’re already using the Pocket Edition.</p>':'<p>Keep your Society close. Install the app directly from your browser — no new account or app store required.</p>'+
+      '<div class="bb-pocket-steps"><details open><summary>iPhone &amp; iPad</summary><p>Open this website in Safari. Tap Share, choose Add to Home Screen, and tap Add. If offered, keep Open as Web App enabled.</p></details><details><summary>Android</summary><p>Open the website in Chrome, tap the ⋮ menu, then Install app or Add to Home screen. Confirm the installation.</p></details><details><summary>Desktop</summary><p>In Chrome or Edge, look for the install icon or app installation option in the browser menu. On supported Macs, Safari offers Add to Dock.</p></details></div>'+
+      (!window.isSecureContext?'<p class="bb-pocket-warning">Installation requires the published HTTPS website or a trusted localhost preview.</p>':""))+
+      '<div class="bb-pocket-note"><strong>Society Notices</strong><p>Your bell updates while you use the Society. Phone lock-screen alerts are not enabled yet.</p><strong>Your account stays yours.</strong><p>Use the same approved sign-in. An internet connection is required for member features, scores and purchases.</p></div>';
+    document.body.append(d);d.querySelector("[data-pocket-close]").onclick=()=>d.close();d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+  }
+  function closeMobileMenu(){
+    document.body.classList.remove("society-mobile-open");
+    $("bbs-menu")?.setAttribute("aria-expanded",String(!mobile.matches&&!document.body.classList.contains("society-collapsed")));
+  }
+  function renderPocketNav(){
+    if(embedded||!$("bbs-sidebar"))return;
+    document.body.classList.toggle("society-member-pocket",approved());
+    document.body.classList.toggle("society-standalone",standalone());
+    $("bbs-pocket-nav")?.remove();
+    $("bbs-pocket-tools")?.remove();
+    const tools=document.createElement("div");tools.id="bbs-pocket-tools";
+    tools.innerHTML='<button class="bbs-link bbs-small bbs-pocket-install" type="button" title="Pocket Edition"><span class="bbs-symbol" aria-hidden="true">✧</span><span class="bbs-link-label" data-pocket-label>Install the Pocket Edition</span></button>'+
+      (approved()?'<button class="bbs-link bbs-small bbs-mobile-only" type="button" data-pocket-help><span class="bbs-symbol" aria-hidden="true">?</span><span class="bbs-link-label">Society Guide</span></button><button class="bbs-link bbs-small bbs-mobile-only" type="button" data-pocket-out><span class="bbs-symbol" aria-hidden="true">↪</span><span class="bbs-link-label">Sign out</span></button>':"");
+    $("bbs-sidebar").querySelector(".bbs-external").before(tools);
+    tools.querySelector(".bbs-pocket-install").onclick=()=>{closeMobileMenu();openPocket()};
+    tools.querySelector("[data-pocket-help]")?.addEventListener("click",()=>{closeMobileMenu();guide()});
+    tools.querySelector("[data-pocket-out]")?.addEventListener("click",()=>{closeMobileMenu();$("bbs-log-out")?.click()});
+    if(approved()){
+      const bar=document.createElement("nav");bar.id="bbs-pocket-nav";bar.setAttribute("aria-label","Pocket Edition quick navigation");
+      const shortNames=["Hall","Quarters","Crown","Bookshelf","Dossier"];
+      bar.innerHTML=[nav[0],nav[2],nav[3],nav[5],nav[1]].map(([symbol,label,path,routes],i)=>'<a href="'+to(path)+'" aria-label="'+esc(label)+'" '+(routes.includes(route)?'class="active" aria-current="page"':"")+'><span aria-hidden="true">'+symbol+'</span><small>'+shortNames[i]+'</small></a>').join("");
+      document.body.append(bar);
+    }
+    updatePocket();
+  }
+  function pocketCard(){
+    if(embedded||!main||$("bbs-pocket-card"))return;
+    const card=document.createElement("section");card.id="bbs-pocket-card";card.className="bb-card bb-pocket-card bb-section";
+    card.innerHTML='<img src="'+to("assets/society-icon-192.png")+'" alt=""><div><h2>Magic in Your Pocket</h2><p>The Society, right on your home screen.</p><small data-pocket-status></small></div><button class="bb-btn" type="button" data-pocket-label>Install the Pocket Edition</button>';
+    main.querySelector(".bb-footer").before(card);card.querySelector("button").onclick=openPocket;updatePocket();
+  }
   const edition=currentEdition();
   window.BB_SOCIETY_EDITION=edition;
   const nav = [
@@ -65,12 +129,15 @@
     if(window.parent!==window&&["campus-hq.html","library-review.html"].includes(route)&&new URLSearchParams(location.search).get("society_workspace")==="1")document.body.classList.add("society-workspace-embed");
     try{if(localStorage.getItem("bb-society-sidebar")==="collapsed")document.body.classList.add("society-collapsed");}catch{}
     document.body.insertAdjacentHTML("afterbegin", '<div id="bbs-mobile-overlay" aria-hidden="true"></div><aside id="bbs-sidebar" aria-label="Society navigation"><a class="bbs-brand" href="'+to("index.html")+'"><img class="bbs-crest" src="'+to("assets/society-crest.webp")+'" alt="Books and Besties"><span class="bbs-brand-title">The Bestie Society</span><p class="bbs-motto">Twelve literary worlds</p></a><nav class="bbs-nav" id="bbs-nav" class="bbs-nav"></nav><div class="bbs-external"><p>Find us elsewhere</p><a class="bbs-link bbs-small" href="'+esc(safeURL(config.FACEBOOK_URL)||"https://www.facebook.com/share/g/1DQiL7jpnA/")+'" target="_blank" rel="noopener noreferrer"><span class="bbs-symbol">f</span><span class="bbs-link-label">Facebook Group ↗</span></a><a class="bbs-link bbs-small" href="'+esc(safeURL(config.FABLE_URL)||"https://fable.co/club/books-and-besties-with-christina-cooper-465217461103")+'" target="_blank" rel="noopener noreferrer"><span class="bbs-symbol">▣</span><span class="bbs-link-label">Fable ↗</span></a></div></aside><header id="bbs-topbar"><button type="button" class="bbs-menu" id="bbs-menu" aria-label="Toggle Society navigation" aria-expanded="true">☰</button><p class="bbs-page-title">'+esc(title)+'</p><span class="bbs-spacer"></span><div id="bbs-actions" style="display:flex;align-items:center;gap:7px"></div></header><section id="bbs-notice-panel" role="dialog" aria-label="Society Notices" hidden></section>');
+    $("bbs-menu").setAttribute("aria-controls","bbs-sidebar");
+    closeMobileMenu();mobile.addEventListener?.("change",closeMobileMenu);
+    $("bbs-sidebar").addEventListener("click",event=>{if(event.target.closest("a")&&mobile.matches)closeMobileMenu()});
     $("bbs-menu").addEventListener("click",()=>{
-      if(matchMedia("(max-width:850px)").matches){const open=document.body.classList.toggle("society-mobile-open");$("bbs-menu").setAttribute("aria-expanded",String(open));}
+      if(mobile.matches){const open=document.body.classList.toggle("society-mobile-open");$("bbs-menu").setAttribute("aria-expanded",String(open));}
       else{const closed=document.body.classList.toggle("society-collapsed");$("bbs-menu").setAttribute("aria-expanded",String(!closed));try{localStorage.setItem("bb-society-sidebar",closed?"collapsed":"expanded");}catch{}}
     });
-    $("bbs-mobile-overlay").addEventListener("click",()=>{document.body.classList.remove("society-mobile-open");$("bbs-menu").setAttribute("aria-expanded","false");});
-    document.addEventListener("keydown",event=>{if(event.key==="Escape"){$("bbs-notice-panel").hidden=true;document.body.classList.remove("society-mobile-open");}});
+    $("bbs-mobile-overlay").addEventListener("click",closeMobileMenu);
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"){$("bbs-notice-panel").hidden=true;$("bbs-bell")?.setAttribute("aria-expanded","false");closeMobileMenu();}});
     renderNavigation();
     let group=route==="shelves.html"||route==="library.html"||route==="journal.html"?[["society-bookshelf.html","My Bookshelf"],["shelves.html","Literary Vault"],["library.html","Grand Library"],["journal.html","My Literary Grimoire"]]:route==="profile.html"||route==="library-card.html"?[["society-dossier.html","Society Dossier"],["profile.html","Edit my Dossier"],["library-card.html","Bestie Keepsake"]]:["monthly-crown.html","crown-society.html","team-chambers.html","housing.html","dorm.html","lounge.html","bulletin.html"].includes(route)?[["monthly-crown.html","Monthly Crown"],["crown-society.html","The Crown Society"],["team-chambers.html","Team Chambers"]]:null;
     if(group){const bar=document.createElement("nav");bar.id="bbs-subnav";bar.setAttribute("aria-label",title+" sections");bar.innerHTML=group.map(([p,l])=>'<a class="'+(route===p?"active":"")+'" href="'+to(p)+'">'+esc(l)+'</a>').join("");$("bbs-topbar").after(bar);}
@@ -79,11 +146,13 @@
     $("bbs-nav").innerHTML=nav.filter(n=>!n[4]||isStaff()).map(([symbol,label,path,routes,admin],i)=>{
       const permitted=i===0||approved();return '<a title="'+esc(label)+'" class="bbs-link '+(path==="crown-society.html"?"bbs-crown-rules ":"")+(routes.includes(route)?"active":"")+'" href="'+to(permitted?path:"login.html")+'" '+(routes.includes(route)?'aria-current="page"':'')+'><span class="bbs-symbol" aria-hidden="true">'+symbol+'</span><span class="bbs-link-label">'+esc(label)+'</span></a>';
     }).join("");
+    renderPocketNav();
     if(!authChecked){$("bbs-actions").innerHTML='<a class="bbs-top-action" href="'+to("login.html")+'">Enter the Society</a>';return}
     if(approved()){
-      $("bbs-actions").innerHTML='<a class="bbs-top-action bbs-wallet" id="bbs-wallet" href="'+to("gilded-vault.html")+'" aria-label="Everglows wallet">◇ <span id="bbs-balance">Everglows</span></a><button class="bbs-bell" id="bbs-bell" type="button" aria-label="Society Notices" aria-expanded="false">🔔<span id="bbs-unread" class="bbs-dot" hidden></span></button><a class="bbs-top-action" href="'+to("society-dossier.html")+'"><span class="bbs-avatar">'+esc(initial(profile.display_name))+'</span><span class="bbs-profile-name">'+esc(profile.display_name||"Bestie")+(staff?.role_label?'<small class="bbs-role-label">'+esc(staff.role_label)+'</small>':"")+'</span></a><button id="bbs-log-out" type="button" title="Sign out">Out</button>';
+      $("bbs-actions").innerHTML='<a class="bbs-top-action bbs-wallet" id="bbs-wallet" href="'+to("gilded-vault.html")+'" aria-label="Everglows wallet">◇ <span id="bbs-balance">Everglows</span></a><button class="bbs-bell" id="bbs-bell" type="button" aria-label="Society Notices" aria-expanded="false">🔔<span id="bbs-unread" class="bbs-dot" hidden></span></button><a class="bbs-top-action" href="'+to("society-dossier.html")+'"><span class="bbs-avatar">'+esc(initial(profile.display_name))+'</span><span class="bbs-profile-name">'+esc(profile.display_name||"Bestie")+(staff?.role_label?'<small class="bbs-role-label">'+esc(staff.role_label)+'</small>':"")+'</span></a><button id="bbs-log-out" type="button" aria-label="Sign out" title="Sign out">Out</button>';
       $("bbs-bell").addEventListener("click",()=>{const p=$("bbs-notice-panel");p.hidden=!p.hidden;$("bbs-bell").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadNotices(true)});
       $("bbs-log-out").addEventListener("click",async()=>{const b=$("bbs-log-out");b.disabled=true;try{const r=await client.auth.signOut();if(r.error)throw r.error;location.replace(to("index.html"));}catch{b.disabled=false;b.textContent="Retry";}});
+      $("bbs-actions").querySelector('a[href$="society-dossier.html"]')?.setAttribute("aria-label","Open my Society Dossier");
       const help=document.createElement("button");help.type="button";help.className="bbs-help";help.textContent="?";help.setAttribute("aria-label","Open Society Guide");help.onclick=guide;$("bbs-actions").prepend(help);useAvatar();
       loadNotices(false);loadWallet();
     }else{$("bbs-actions").innerHTML='<a class="bbs-top-action" href="'+to("login.html")+'">Enter the Society</a><a class="bbs-top-action bbs-wallet" href="'+to("register.html")+'">Join the Besties</a>';}
@@ -300,6 +369,7 @@
   async function dossier(){
     if(!protectedPage())return;
     main.innerHTML=intro("Society Dossier","Make your Bestie identity unmistakably yours.")+'<section class="bb-dossier-notice" aria-label="Latest Society announcement"><span class="bb-notice-emblem" aria-hidden="true">✦</span><div><span class="bb-kicker">The Society Bulletin</span><div id="bb-dossier-announcement"><p>Opening the latest announcement…</p></div></div>'+link("announcements.html","View bulletin","bb-btn light")+'</section><section class="bb-card bb-member-card bb-dossier-card"><div class="bb-member-avatar bb-dossier-avatar">'+esc(initial(profile.display_name))+'</div><div><h2>'+esc(profile.display_name)+'</h2><p>'+esc(profile.reading_personality||"Literary identity")+'</p>'+(staff?.role_label?'<span class="bb-tag">'+esc(staff.role_label)+'</span>':"")+'</div>'+link("profile.html","Edit my Dossier")+'</section><div class="bb-cards bb-section">'+tile("Bestie Keepsake","View or download your personal literary card.","library-card.html","Open my Keepsake")+tile("My Literary Record","View your reading stats and status key.","society-bookshelf.html","My Bookshelf")+tile("My Treasures","Explore Everglows and collectible rewards.","gilded-vault.html","Open the Vault")+'</div><section class="bb-dossier-adventures bb-dark bb-card bb-section"><div class="bb-dossier-adventure-content"><p class="bb-kicker">'+esc(edition.label)+' Edition</p><h2>Enchanted Quarters</h2><p>Monthly Bingo · Alphabet Rush · Side Quests</p>'+link("activities.html","Enter the Enchanted Quarters")+'</div><div class="bb-dossier-activity-emblems" aria-hidden="true">'+[12,13,14].map(n=>emblem(n)).join("")+'</div></section>'+footer();useAvatar();
+    pocketCard();
     if(window.BB_SOCIETY_CONNECT){const connections=document.createElement("section");connections.className="bb-card bb-section";connections.id="society-linked-connections";main.querySelector(".bb-footer").before(connections);await window.BB_SOCIETY_CONNECT.renderConnections(client,user,connections).catch(()=>{connections.innerHTML="<h2>Connected sign-ins</h2><p>Connections are unavailable right now.</p>"});}
     const a=await client.from("campus_announcements").select("title,message,published_at,scheduled_for,created_at").eq("publication_status","published").order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(15);
     const latest=(a.data||[]).find(x=>(!x.scheduled_for||Date.parse(x.scheduled_for)<=Date.now())&&(!x.published_at||Date.parse(x.published_at)<=Date.now()));
@@ -361,5 +431,12 @@
     if(page==="crown"&&["upcoming","none"].includes($("crown-season")?.dataset.seasonStatus)&&now>=edition.start&&now<edition.end){const {data}=await client.from("crown_seasons").select("status").eq("starts_on",edition.start).maybeSingle();if(data?.status&&data.status!==$("crown-season")?.dataset.seasonStatus)location.reload();}
   }
   setInterval(()=>checkSocietyClock().catch(()=>{}),30000);document.addEventListener("visibilitychange",()=>checkSocietyClock().catch(()=>{}));
-  if("serviceWorker" in navigator&&location.protocol==="https:"&&!route.includes("reset-password"))navigator.serviceWorker.register(to("society-sw.js"),{scope:root.pathname}).catch(()=>{});
+  if(!embedded&&"serviceWorker" in navigator&&window.isSecureContext&&!route.includes("reset-password")&&!route.includes("auth-return"))navigator.serviceWorker.register(to("society-sw.js"),{scope:root.pathname}).catch(error=>console.warn("Pocket Edition service worker unavailable",error?.message));
+  if(!embedded){
+    const syncOnline=()=>document.body.classList.toggle("society-offline",navigator.onLine===false);
+    window.addEventListener("online",()=>{syncOnline();if(approved())loadNotices(false).catch(()=>{})});
+    window.addEventListener("offline",syncOnline);syncOnline();
+    const offline=document.createElement("div");offline.id="bbs-offline-status";offline.setAttribute("role","status");offline.textContent="You’re offline, Bestie — reconnect to save changes or refresh your Society.";
+    document.body.append(offline);
+  }
 })();

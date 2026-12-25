@@ -586,3 +586,79 @@ body[data-society-route="library.html"] .book details p{margin:6px 0 1px;white-s
 .bb-auth-return img{max-height:130px;object-fit:contain}
 .bbs-notice .bb-btn{display:inline-block;font-size:11px;margin-top:4px;min-height:auto;padding:6px 9px}
 @media(max-width:660px){.bb-connection-grid{grid-template-columns:1fr}#society-main .bb-calendar-frame{height:65vh}}
+
+/* Chapter 11 · Pocket Edition — phone-first controls, safe areas, and a compact install guide. */
+#bbs-pocket-tools{padding:8px;border-top:1px solid #bf91594d}
+#bbs-pocket-tools .bbs-link{width:100%;display:flex;align-items:center;gap:8px;text-align:left;font:650 12px/1.35 var(--bb-sans);cursor:pointer;box-shadow:none;border:1px solid transparent;border-radius:9px;background:transparent;color:#fcebf0;padding:10px 8px;white-space:normal}
+#bbs-pocket-tools .bbs-link:hover,#bbs-pocket-tools .bbs-link:focus-visible{background:#ffffff19;border-color:#d8a55d;outline:none}
+#bbs-pocket-tools .bbs-pocket-install{background:linear-gradient(115deg,#743150,#431d3d);border-color:#be925a}
+.society-collapsed #bbs-pocket-tools .bbs-pocket-install{justify-content:center;padding:10px 4px}
+#bbs-pocket-nav,#bbs-pocket-tools .bbs-mobile-only,#bbs-offline-status{display:none}
+#bbs-pocket-card{display:flex;align-items:center;gap:15px;background:linear-gradient(110deg,#fff6e7,#f8dce9)}
+#bbs-pocket-card img,.bb-pocket-heading img{width:70px;height:70px;object-fit:contain;border-radius:16px;border:1px solid #ca9b66;box-shadow:0 4px 13px #401b3b24}
+#bbs-pocket-card>div{flex:1;min-width:0}
+#bbs-pocket-card h2{font-size:22px}
+#bbs-pocket-card p{margin:4px 0}
+#bbs-pocket-card small{color:var(--bb-muted)}
+.bb-pocket-dialog{max-width:530px;padding:20px;max-height:min(84vh,720px)}
+.bb-pocket-heading{display:flex;align-items:center;gap:13px}
+.bb-pocket-heading>div{flex:1}
+.bb-pocket-heading p{font-size:12px;margin:4px 0;color:var(--bb-muted)}
+.bb-pocket-heading button{align-self:flex-start}
+.bb-pocket-steps{display:grid;gap:8px}
+.bb-pocket-steps details,.bb-pocket-note{padding:12px;border:1px solid var(--bb-line);border-radius:11px;background:#fffdf9}
+.bb-pocket-steps summary{font-weight:700;color:var(--bb-berry);cursor:pointer}
+.bb-pocket-steps p,.bb-pocket-note p{margin:7px 0;font-size:14px;line-height:1.45}
+.bb-pocket-note{margin-top:12px;background:#f8e2ec}
+.bb-pocket-note strong{color:var(--bb-berry)}
+.bb-pocket-installed,.bb-pocket-warning{padding:10px 12px;border:1px solid var(--bb-gold);border-radius:10px;background:#fae4c3;color:var(--bb-ink)}
+body.society-offline:not(.society-workspace-embed) #bbs-offline-status{position:fixed;left:var(--bb-nav);right:0;bottom:0;z-index:10039;display:block;background:#f8dfb9;border-top:1px solid #b8864c;padding:8px 12px;text-align:center;font:600 12px/1.4 var(--bb-sans);color:#582b35}
+body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important}
+@media(max-width:850px){
+  body.society-shell-page:not(.society-workspace-embed){padding-top:calc(63px + env(safe-area-inset-top,0px))!important;min-height:100dvh}
+  body.society-member-pocket:not(.society-workspace-embed){padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
+  #bbs-topbar{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  #bbs-sidebar{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);width:min(280px,86vw);overscroll-behavior:contain}
+  #bbs-sidebar .bbs-link,#bbs-pocket-tools .bbs-link{min-height:44px}
+  #bbs-sidebar .bbs-brand{flex-shrink:0}
+  #bbs-pocket-tools .bbs-mobile-only{display:flex}
+  .society-collapsed #bbs-pocket-tools .bbs-pocket-install{justify-content:flex-start;padding:10px 8px}
+  body:not(.society-workspace-embed) #bbs-pocket-nav{box-sizing:border-box;position:fixed;bottom:0;left:0;right:0;z-index:10038;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:linear-gradient(105deg,#3e1930,#25192f 62%,#481f3c);border-top:1px solid #d8a55d;box-shadow:0 -4px 18px #381b332b}
+  #bbs-pocket-nav a{display:flex;min-width:0;min-height:50px;flex-direction:column;justify-content:center;align-items:center;gap:3px;color:#fff4ed!important;font-family:var(--bb-sans);font-weight:650;text-decoration:none;border:1px solid transparent;border-radius:10px;padding:4px 2px}
+  #bbs-pocket-nav a span{font-size:22px;line-height:1;color:#eec68b}
+  #bbs-pocket-nav a small{font-size:10px;line-height:1.2;text-align:center;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #bbs-pocket-nav a.active{background:#f2c0d6;color:#54213d!important;border-color:#dfbd87}
+  #bbs-pocket-nav a.active span{color:#7f174c}
+  #bbs-pocket-nav a:focus-visible{outline:2px solid #f6d0a0;outline-offset:-2px}
+  #bbs-notice-panel{top:calc(71px + env(safe-area-inset-top,0px));max-height:min(66dvh,650px);overscroll-behavior:contain}
+  #bbs-subnav{flex-wrap:nowrap;overflow:auto;white-space:nowrap;scrollbar-width:thin;padding-bottom:6px}
+  #bbs-subnav a{flex:0 0 auto;min-height:40px;display:flex;align-items:center}
+  body.society-member-pocket.society-offline:not(.society-workspace-embed){padding-bottom:calc(126px + env(safe-area-inset-bottom,0px))!important}
+  body.society-member-pocket.society-offline #bbs-offline-status{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body.society-offline:not(.society-member-pocket) #bbs-offline-status{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #society-main .bb-trial-layout>*,#society-main .bb-home-grid>*,#society-main .bb-cards>*,#society-main .bb-council-workspace>*{min-width:0}
+  #society-main .bb-trial-bingo{max-width:100%;box-sizing:border-box}
+  #society-main .bb-trial-bingo,#society-main .bb-trial-letters{overscroll-behavior-x:contain}
+  #society-main .bb-council-menu{max-width:100%;min-width:0}
+  #society-main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),#society-main textarea,#society-main select,.bb-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),.bb-dialog textarea,.bb-dialog select{font-size:16px}
+}
+@media(max-width:560px){
+  #bbs-topbar #bbs-log-out,#bbs-topbar .bbs-help{display:none}
+  #bbs-topbar .bbs-menu,#bbs-topbar .bbs-bell{min-width:44px;min-height:44px;justify-content:center}
+  #bbs-topbar #bbs-actions{gap:5px!important;min-width:0}
+  #bbs-topbar .bbs-top-action{min-height:42px;max-width:100%;white-space:nowrap}
+  #bbs-topbar .bbs-wallet{max-width:145px;overflow:hidden}
+  #bbs-topbar #bbs-balance{overflow:hidden;text-overflow:ellipsis}
+  #bbs-topbar .bbs-profile-name{display:none}
+  #bbs-topbar .bbs-top-action:has(.bbs-avatar){padding:4px 5px}
+  #bbs-pocket-card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:9px}
+  #bbs-pocket-card img{width:60px;height:60px}
+  #bbs-pocket-card h2{font-size:19px}
+  #bbs-pocket-card button{grid-column:1/-1;min-height:44px}
+  .bb-pocket-heading img{width:54px;height:54px}
+  .bb-pocket-heading h2{font-size:20px}
+  #society-main .bb-book-top>*{min-width:0}
+  #society-main .bb-act-title{align-items:flex-start}
+  #society-main .bb-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:365px){#bbs-topbar{gap:3px}#bbs-topbar #bbs-actions{gap:3px!important}#bbs-topbar .bbs-wallet{max-width:117px}#bbs-pocket-nav a small{font-size:9px}#society-main .bb-activity-grid{grid-template-columns:1fr}}
