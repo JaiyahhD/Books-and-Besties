@@ -883,3 +883,49 @@ body[data-society-route="shelves.html"] #shelfGrid{max-height:850px;grid-auto-ro
 .bulletin-filters{display:grid;grid-template-columns:2fr 1fr;gap:10px}.bulletin-legacy-editor{margin-top:14px;border:1px solid #d9b291;border-radius:10px;padding:12px;background:#fff8ed}.bulletin-legacy-editor summary{color:#782650;font-weight:700;cursor:pointer}.bulletin-legacy-editor[open] summary{margin-bottom:12px}
 .bulletin-danger{color:#93294c!important;background:#fff0ed!important;border-color:#d6a2aa!important}.bulletin-edit-dialog{padding:18px;border:1px solid #cfa15f;border-radius:12px;background:#fff7ed;color:#432438;width:min(600px,92vw)}.bulletin-edit-dialog .field{display:flex;flex-direction:column;gap:5px}.bulletin-edit-dialog input,.bulletin-edit-dialog textarea{width:100%;border:1px solid #d7b798;background:#fffaf1;color:#41233a;border-radius:8px;padding:9px}.bulletin-edit-dialog button+button{margin-left:8px}
 @media(max-width:600px){.bulletin-filters{grid-template-columns:1fr}}
+
+/* Society finishing touches — one permanent palette across the old and new pages. */
+body.society-shell-page footer,body.society-shell-page .footer,#society-main .bb-footer,body.society-shell-page .bb-policy-legacy{
+ background:linear-gradient(115deg,#271a2e,#491c38)!important;color:#f9e4d6!important;border:1px solid #aa7b46!important;border-radius:12px;padding:14px 18px!important;
+}
+body.society-shell-page footer a,body.society-shell-page .footer a,#society-main .bb-footer a{color:#f9dca5!important}
+body.society-shell-page #cardName{color:#ffeaca!important;text-shadow:0 2px 10px #140913!important}
+body.society-shell-page #shareReadingActivity,body.society-shell-page #sharePersonalReadingActivity{width:auto!important;min-width:0!important;min-height:0!important;display:inline-block!important;accent-color:#951f5c;margin-right:8px!important}
+.bb-registry-keepsakes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:14px 0}
+#society-main .bb-keepsake-card{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;border-radius:16px;border:1px solid #d0a76c;box-shadow:inset 0 0 0 3px #65462e,0 7px 20px #42172e20;padding:21px 16px;background:radial-gradient(ellipse at top right,#63304d 0%,transparent 62%),linear-gradient(125deg,#23182f,#45182e);color:#ffe8d1}
+#society-main .bb-keepsake-crest{width:65px;height:76px;object-fit:contain}
+#society-main .bb-keepsake-ribbon{border:1px solid #d7b57d;border-radius:20px;background:#ffffff18;color:#ffe4ac;font-size:11px;font-weight:700;padding:6px 12px;letter-spacing:.045em}
+#society-main .bb-keepsake-card h3{font-size:24px;margin:0;color:#ffe6cc;font-style:italic;overflow-wrap:anywhere}
+#society-main .bb-keepsake-card p{color:#f8ddcf;margin:0;font-size:13px;overflow-wrap:anywhere}
+#society-main .bb-keepsake-card .bb-keepsake-personality{color:#ffbfdb}
+#society-main .bb-keepsake-roles{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#society-main .bb-registry-role{color:#4b2930;background:#f7dfaa;border-radius:16px;font-weight:700;font-size:11px;padding:5px 10px}
+#society-main .bb-keepsake-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
+#society-main .bb-keepsake-stats div{border:1px solid #ba8e58;border-radius:8px;background:#ffffff0b;padding:10px 3px}
+#society-main .bb-keepsake-stats strong,#society-main .bb-keepsake-stats small{display:block;color:#ffe8c8}
+#society-main .bb-keepsake-stats strong{font-size:19px;font-family:Georgia,serif}
+#society-main .bb-keepsake-stats small{font-size:10px}
+#society-main .bb-keepsake-link{margin-top:auto;color:#fddbab;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.bb-bulletin-tabs{display:flex;gap:8px;padding:7px;border:1px solid #d1ac8b;background:#fff6ea;border-radius:14px;margin:12px 0 20px}
+body.society-shell-page .bb-bulletin-tabs button{flex:1;min-width:0;font-size:14px;padding:11px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#7b2353!important}
+body.society-shell-page .bb-bulletin-tabs button[aria-selected=true]{background:linear-gradient(120deg,#8e245b,#3d223b)!important;color:#fff0de!important;border-color:#c6a06a!important}
+.bb-chronicles-list{display:grid;gap:12px;margin:14px 0}
+body.society-shell-page .bb-chronicle-card{width:100%;max-width:760px;justify-self:center;border:1px solid #d4a776;background:linear-gradient(125deg,#fff7e9,#f7e0ed);box-shadow:0 6px 16px #6b305215;border-radius:16px;padding:15px}
+body.society-shell-page .bb-chronicle-card[data-event=currently_reading]{background:linear-gradient(125deg,#fff4e1,#ebe1f6);border-color:#b699cb}
+body.society-shell-page .bb-chronicle-card[data-event=completed]{background:linear-gradient(125deg,#fff7e5,#f6e0bd);border-color:#c7a05a}
+.bb-chronicle-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.bb-chronicle-header img{width:40px;height:48px;object-fit:contain}
+.bb-chronicle-header div{flex:1;min-width:120px}
+.bb-chronicle-header strong,.bb-chronicle-header small{display:block;color:#752344;overflow-wrap:anywhere}
+.bb-chronicle-header small{font-size:11px;color:#79566b}
+.bb-chronicle-status{border-radius:18px;background:#59223e;color:#fff1db;padding:6px 10px;font-weight:700;font-size:11px}
+.bb-chronicle-book{display:flex;gap:16px;align-items:center;min-width:0;padding:12px;background:#ffffff74;border:1px solid #d6b49c;border-radius:11px}
+.bb-chronicle-book>div:last-child{min-width:0;overflow-wrap:anywhere}
+.bb-chronicle-book h3{font-size:21px;margin:0 0 5px!important;color:#712248!important;font-family:Georgia,serif}
+.bb-chronicle-book p{margin:4px 0!important;color:#674753}
+.bb-chronicle-cover{flex:0 0 74px;height:105px;border-radius:7px;background:linear-gradient(#512c4b,#291b33);position:relative;display:grid;place-items:center;font-size:30px;color:#ffe4bd;overflow:hidden}
+.bb-chronicle-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bb-chronicle-rating{color:#9b5b12!important;font-weight:700;font-size:15px}
+.bb-chronicle-card>button{margin-top:10px}
+body.society-shell-page [hidden]{display:none!important}
+@media(max-width:540px){.bb-bulletin-tabs{gap:4px}.bb-chronicle-header .bb-chronicle-status{margin-left:50px}.bb-chronicle-cover{flex-basis:60px;height:88px}.bb-chronicle-book{gap:10px}}

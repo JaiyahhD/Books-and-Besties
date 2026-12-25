@@ -483,7 +483,7 @@
 
           <div class="field">
             <label for="displayName">
-              Campus Display Name *
+              Display Name *
             </label>
 
             <input
@@ -495,6 +495,18 @@
             >
           </div>
 
+          <div class="field">
+            <label for="facebookName">Name on Facebook (optional)</label>
+            <input id="facebookName" type="text" maxlength="100" disabled autocomplete="off">
+            <small>Only you and approved HQ staff can see this. It helps HQ match your Facebook identity to your Society account.</small>
+          </div>
+          <div class="field">
+            <h3>✦ The Bestie Chronicles</h3>
+            <label><input type="checkbox" id="shareReadingActivity" disabled> Share my new Grand Library shelf activity with approved Besties.</label>
+            <label><input type="checkbox" id="sharePersonalReadingActivity" disabled> Also share status updates for books added privately to my own collection.</label>
+            <small>Only new reading status changes, book details and the optional completion rating you choose to share appear in the feed. Private notes, tags and reviews stay separate. Turn off sharing to hide your posts.</small>
+            <p id="identityStatus" role="status"></p>
+          </div>
           <div class="field">
             <label for="bestieBio">
               Your Bestie Bio
@@ -756,6 +768,9 @@
 
       let client = null;
       let currentUser = null;
+      const facebookName=document.getElementById("facebookName"),shareReadingActivity=document.getElementById("shareReadingActivity"),sharePersonalReadingActivity=document.getElementById("sharePersonalReadingActivity"),identityStatus=document.getElementById("identityStatus");
+      let identityLoaded=false;
+      shareReadingActivity.onchange=()=>{sharePersonalReadingActivity.disabled=!identityLoaded||!shareReadingActivity.checked;if(!shareReadingActivity.checked)sharePersonalReadingActivity.checked=false;};
       let currentAvatarPath = null;
       let selectedFile = null;
       let removeCurrentAvatar = false;
@@ -957,6 +972,9 @@
         currentUser = user;
 
         displayName.value = profile.display_name || "";
+        const identity=await client.from("society_member_identity").select("facebook_name,share_activity,share_personal_activity").eq("user_id",user.id).maybeSingle();
+        if(identity.error){identityStatus.textContent="Private identity and feed preferences are not available yet.";}
+        else{identityLoaded=true;facebookName.value=identity.data?.facebook_name||"";shareReadingActivity.checked=identity.data?.share_activity===true;sharePersonalReadingActivity.checked=identity.data?.share_personal_activity===true;facebookName.disabled=false;shareReadingActivity.disabled=false;shareReadingActivity.onchange();}
         bestieBio.value = profile.bio || "";
         favoriteBook.value = profile.favorite_book || "";
 
@@ -1088,11 +1106,10 @@
             ? "Your campus portrait is saved! 💗"
             : "No profile picture selected.";
 
-          showSaveMessage(
-            "🎓💗 Your Bestie profile has been saved! " +
-            "Your campus identity is looking GOOD!",
-            "success"
-          );
+          newUploadedPath=null;
+          let identityError=null;
+          if(identityLoaded){try{const result=await client.rpc("society_save_member_identity",{p_facebook_name:facebookName.value.trim(),p_share_activity:shareReadingActivity.checked,p_share_personal_activity:shareReadingActivity.checked&&sharePersonalReadingActivity.checked});identityError=result.error;}catch(error){identityError=error;}}
+          showSaveMessage(identityError?"Your profile was saved, but your Facebook name / Chronicles preferences could not be saved. Please retry.":"♡ Your Society Dossier has been saved!",identityError?"error":"success");
 
           // Clean up an old image only after the new
           // profile information has saved successfully.

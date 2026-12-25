@@ -28,3 +28,16 @@ test('Tag ownership, transfer and staff-only mutation contracts',()=>{
  assert.match(bulletin,/society_bulletin_delete/);
  assert.match(bulletin,/p_action:"delete"/);
 });
+
+const {progressUpdate,progressDisplay}=require('../js/society-reading.js');
+test('pages and percentages convert without inventing page totals',()=>{
+  assert.deepEqual(progressUpdate('percent',50,333),{pages_read:167,reading_progress_pct:50});
+  assert.deepEqual(progressUpdate('percent',65,null,12),{pages_read:12,reading_progress_pct:65});
+  assert.deepEqual(progressUpdate('pages',50,200),{pages_read:50,reading_progress_pct:25});
+  assert.deepEqual(progressUpdate('pages',12,null),{pages_read:12,reading_progress_pct:null});
+  assert.equal(progressDisplay({reading_progress_pct:0,pages_read:15},100),0);
+  assert.throws(()=>progressUpdate('percent',101,100));
+  assert.throws(()=>progressUpdate('percent',33.333,100));
+  assert.throws(()=>progressUpdate('pages',101,100));
+  assert.throws(()=>progressUpdate('pages','',100));
+});

@@ -198,6 +198,11 @@
       </p>
     </header>
 
+    <div class="bb-bulletin-tabs" role="tablist" aria-label="Society Bulletin timelines">
+      <button type="button" id="noticesTab" role="tab" aria-selected="true" aria-controls="noticesPane">✦ Society Notices</button>
+      <button type="button" id="chroniclesTab" role="tab" aria-selected="false" aria-controls="chroniclesPane">♡ The Bestie Chronicles</button>
+    </div>
+    <div id="noticesPane" role="tabpanel" aria-labelledby="noticesTab">
     <section id="staffPanel" class="panel" hidden>
       <h2>✦ Staff Publishing Desk</h2>
       <form id="officialAnnouncementForm">
@@ -257,6 +262,15 @@
         Loading announcements...
       </p>
       <div id="announcementFeed"></div>
+    </section>
+    </div>
+    <section id="chroniclesPane" role="tabpanel" aria-labelledby="chroniclesTab" hidden>
+      <h2>♡ The Bestie Chronicles</h2>
+      <p>Celebrate the stories your fellow Besties are discovering, starting and finishing.</p>
+      <p><a href="profile.html">Manage your reading activity sharing in your Dossier →</a></p>
+      <div class="bb-section-head"><button type="button" class="bb-btn light" id="chroniclesRefresh">Refresh</button><span id="chroniclesStatus" role="status"></span></div>
+      <div class="bb-chronicles-list" id="chroniclesFeed"></div>
+      <button type="button" class="bb-btn light" id="chroniclesMore" hidden>Load more</button>
     </section>
   </main>
 
@@ -354,6 +368,19 @@
       $("officialAnnouncementForm").onsubmit=e=>{e.preventDefault();run(async()=>{if(!confirm("Publish this announcement and notify every approved Bestie?"))return;const form=e.target,submit=form.querySelector("button");submit.disabled=true;try{await rpc("send_campus_announcement",{p_title:$("officialTitle").value.trim(),p_message:$("officialMessage").value.trim()});form.reset();await refresh();status("Published! Society Notices have been sent.")}finally{submit.disabled=false}})};
       $("announcementForm").onsubmit=e=>{e.preventDefault();run(async()=>{const form=e.target,submit=$("publishButton");submit.disabled=true;try{await rpc("society_housing_bulletin_write",{p_action:"create",p_title:$("announcementTitle").value.trim(),p_content:$("announcementContent").value.trim(),p_dorm:$("announcementScope").value==="campus"?null:$("announcementScope").value,p_pinned:$("announcementPinned").checked});form.reset();await refresh();status("Legacy announcement published.")}finally{submit.disabled=false}})};
     }
+    let chronicleOffset=0,chronicleSeq=0;
+    const events={want_to_read:["The Unwritten","Added to their TBR","☾"],currently_reading:["Under the Spell","Started reading","✦"],completed:["Spellbound","Finished reading","♛"]};
+    function chronicleCard(post){
+      const event=events[post.shelf_status];if(!event)return null;
+      const card=el("article",undefined,"bb-chronicle-card");card.dataset.event=post.shelf_status;
+      const header=el("div",undefined,"bb-chronicle-header");const crest=el("img");crest.src="assets/society-crest.webp";crest.alt="";const who=el("div");who.append(el("strong",post.display_name||"Bestie"),el("small",event[1]+" · "+new Date(post.created_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/Chicago"})));header.append(crest,who,el("span",event[2]+" "+event[0],"bb-chronicle-status"));
+      const details=el("div",undefined,"bb-chronicle-book");const cover=el("div","📖","bb-chronicle-cover");try{const url=new URL(post.cover_url);if(url.protocol==="https:"){const img=el("img");img.src=url.href;img.alt="Book cover";img.loading="lazy";img.onerror=()=>img.remove();cover.append(img);}}catch{}const desc=el("div");desc.append(el("h3",post.book_title),el("p",post.book_author||""));if(post.shelf_status==="completed"&&post.rating!=null){const n=Number(post.rating);desc.append(el("p","★".repeat(Math.floor(n))+(n%1?"½":"")+"  "+n+"/5 stars","bb-chronicle-rating"));}details.append(cover,desc);card.append(header,details);
+      if(isStaff||post.user_id===result.user.id){const remove=el("button","Remove post","bb-btn light");remove.type="button";remove.onclick=async()=>{if(!confirm("Remove this reading update from the Chronicles? Your reading collection is unchanged."))return;remove.disabled=true;try{await rpc("society_chronicle_remove",{p_id:post.id});await loadChronicles(true);}catch(e){$("chroniclesStatus").textContent=e.message;remove.disabled=false;}};card.append(remove);}
+      return card;
+    }
+    async function loadChronicles(reset=false){const seq=++chronicleSeq,feed=$("chroniclesFeed"),more=$("chroniclesMore"),message=$("chroniclesStatus");if(reset){chronicleOffset=0;feed.replaceChildren();}message.textContent="Opening the Chronicles…";more.hidden=true;try{const posts=await rpc("society_chronicles",{p_limit:20,p_offset:chronicleOffset});if(seq!==chronicleSeq)return;for(const post of posts||[]){const card=chronicleCard(post);if(card)feed.append(card);}chronicleOffset+=(posts||[]).length;more.hidden=(posts||[]).length<20;message.textContent=chronicleOffset?"":"No shared reading updates yet. Enable sharing in your Dossier to get started!";}catch(e){if(seq===chronicleSeq)message.textContent="Chronicles unavailable: "+e.message;}}
+    function switchBulletin(chronicles){$("noticesPane").hidden=chronicles;$("chroniclesPane").hidden=!chronicles;$("noticesTab").setAttribute("aria-selected",String(!chronicles));$("chroniclesTab").setAttribute("aria-selected",String(chronicles));if(chronicles)loadChronicles(true);}
+    $("noticesTab").onclick=()=>switchBulletin(false);$("chroniclesTab").onclick=()=>switchBulletin(true);$("chroniclesRefresh").onclick=()=>loadChronicles(true);$("chroniclesMore").onclick=()=>loadChronicles();
     await refresh();
   })().catch(e=>{console.error(e);const target=document.getElementById("campusGateMessage");if(target)target.textContent="Unable to open the Bulletin: "+e.message;});
   </script>

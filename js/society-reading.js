@@ -15,6 +15,20 @@
     const done=rows.filter(r=>r.shelf_status==="completed"&&String(r.completed_on||"").slice(0,4)===String(year));
     return {books:done.length,pages:done.reduce((sum,r)=>sum+Math.max(0,Number(r.pages_read)||0),0)};
   }
+  function progressUpdate(mode,value,total,existingPages=0){
+    if(value===null||value===undefined||String(value).trim()==="")throw Error("Enter reading progress.");
+    const n=Number(value),t=Number(total),known=Number.isInteger(t)&&t>0;
+    if(!Number.isFinite(n)||n<0)throw Error("Enter a valid reading progress value.");
+    if(mode==="percent"){
+      if(n>100||Math.abs(n*100-Math.round(n*100))>1e-8)throw Error("Enter a percentage from 0 to 100, with up to two decimals.");
+      return {pages_read:known?Math.round(t*n/100):Math.max(0,Number(existingPages)||0),reading_progress_pct:n};
+    }
+    if(!Number.isSafeInteger(n)||n>100000||(known&&n>t))throw Error("Enter a whole page count no greater than the book total.");
+    return {pages_read:n,reading_progress_pct:known?Math.round(n/t*10000)/100:null};
+  }
+  function progressDisplay(row,total){
+    return row.reading_progress_pct!=null?Number(row.reading_progress_pct):Number(total)>0?Math.min(100,Math.round((Number(row.pages_read)||0)/Number(total)*10000)/100):null;
+  }
   function oneEmoji(v){
     if(!v||v.length>32)return false;
     const segments=typeof Intl.Segmenter==="function"?[...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(v)].length:[...v].length;
@@ -112,6 +126,6 @@
     }
     return {refresh,attached,assignUI,tagLabel};
   }
-  if(typeof window!=="undefined")window.BB_READING={allRows,progress,oneEmoji,mountGoals,makeTags};
-  if(typeof module!=="undefined")module.exports={progress,oneEmoji};
+  if(typeof window!=="undefined")window.BB_READING={allRows,progress,oneEmoji,mountGoals,makeTags,progressUpdate,progressDisplay};
+  if(typeof module!=="undefined")module.exports={progress,oneEmoji,progressUpdate,progressDisplay};
 })();
