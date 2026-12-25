@@ -81,7 +81,7 @@
     if(approved()){
       const bar=document.createElement("nav");bar.id="bbs-pocket-nav";bar.setAttribute("aria-label","Pocket Edition quick navigation");
       const shortNames=["Hall","Quarters","Crown","Bookshelf","Dossier"];
-      bar.innerHTML=[nav[0],nav[2],nav[3],nav[5],nav[1]].map(([symbol,label,path,routes],i)=>'<a href="'+to(path)+'" aria-label="'+esc(label)+'" '+(routes.includes(route)?'class="active" aria-current="page"':"")+'><span aria-hidden="true">'+symbol+'</span><small>'+shortNames[i]+'</small></a>').join("");
+      bar.innerHTML=[nav[0],nav[2],nav[3],nav[5],nav[1]].map(([symbol,label,path,routes],i)=>'<a href="'+to(path)+'" aria-label="'+esc(label)+'" '+((routes.includes(route)||(path==="monthly-crown.html"&&route==="team-chambers.html"))?'class="active" aria-current="page"':"")+'><span aria-hidden="true">'+symbol+'</span><small>'+shortNames[i]+'</small></a>').join("");
       document.body.append(bar);
     }
     updatePocket();
@@ -98,7 +98,7 @@
     ["⌂","The Society Hall","index.html",["index.html","locker.html"]],
     ["♡","Society Dossier","society-dossier.html",["society-dossier.html","profile.html","library-card.html"]],
     ["✦","Enchanted Quarters","activities.html",["activities.html","activity-alphabet.html","activity-bingo.html","activity-side-quest.html","activity-social.html","alphabet-rush.html","bingo.html","side-quest.html"]],
-    ["♛","Monthly Crown","monthly-crown.html",["monthly-crown.html","team-chambers.html","housing.html","dorm.html","lounge.html","bulletin.html","crown-review.html"]],
+    ["♛","Monthly Crown","monthly-crown.html",["monthly-crown.html","housing.html","dorm.html","lounge.html","bulletin.html","crown-review.html"]],
     ["✧","Crown Society Rules","crown-society.html",["crown-society.html"]],
     ["▤","My Bookshelf","society-bookshelf.html",["society-bookshelf.html","shelves.html","library.html","journal.html"]],
     ["♙","The Bestie Registry","bestie-registry.html",["bestie-registry.html"]],
@@ -109,7 +109,7 @@
   const approved=()=>profile?.membership_status==="approved";
   const isStaff=()=>approved()&&["admin","moderator"].includes(staff?.role);
   const memberLink=(path,label,css="bb-btn")=>link(approved()?path:"login.html",label,css);
-  const title=nav.find(n=>n[3].includes(route))?.[1]||({"login.html":"Enter the Society","register.html":"Society Induction","forgot-password.html":"Recover your account","reset-password.html":"Reset your password"}[route]||"The Bestie Society");
+  const title=nav.find(n=>n[3].includes(route))?.[1]||({"team-chambers.html":"Team Chambers","login.html":"Enter the Society","register.html":"Society Induction","forgot-password.html":"Recover your account","reset-password.html":"Reset your password"}[route]||"The Bestie Society");
   function initial(name){return String(name||"B").trim().slice(0,1).toUpperCase()||"B";}
   function emblem(i,cls=""){return '<span class="bb-emblem '+cls+'" aria-hidden="true" style="--ex:'+((i%4)*100/3)+'%;--ey:'+(Math.floor(i/4)*100/3)+'%"></span>';}
   function useAvatar(){
@@ -294,6 +294,35 @@
     ["Withdrawals","Once teams have been assigned, withdrawal requests will be reviewed by HQ on a case-by-case basis."],
     ["Participation Agreement","By registering, you agree to all Monthly Crown rules, gifting obligations, deadlines, and associated consequences. HQ reviews gifting violations, inactivity, withdrawals and eligibility."]
   ];
+  function teamTint(name,index=0){
+    const n=String(name||"").toLowerCase();
+    return n.includes("bloodmarked")?"blood":n.includes("rootbound")?"root":n.includes("oathbound")?"oath":["blood","root","oath"][index%3];
+  }
+  function teamEmblem(name,index=0){return {blood:8,root:0,oath:15}[teamTint(name,index)];}
+  async function loadCrownSubmenu(){
+    if(!approved()||window.parent!==window)return;
+    const r=await client.from("crown_seasons").select("id").eq("starts_on",edition.start).maybeSingle();
+    if(r.error||!r.data)return;
+    const m=await client.rpc("society_my_team",{p_season:r.data.id});if(m.error||!m.data)return;
+    const t=await client.from("crown_teams").select("name").eq("id",m.data).eq("season_id",r.data.id).maybeSingle();
+    if(t.error||!t.data)return;
+    if($("bbs-my-team"))$("bbs-my-team").remove();
+    const a=document.createElement("a");a.id="bbs-my-team";a.className="bbs-link bbs-crown-rules bbs-my-team"+(route==="team-chambers.html"?" active":"");a.dataset.teamTint=teamTint(t.data.name);a.href=to("team-chambers.html");a.title=t.data.name;if(route==="team-chambers.html")a.setAttribute("aria-current","page");
+    a.innerHTML='<span class="bbs-symbol" aria-hidden="true">♛</span><span class="bbs-link-label">'+esc(t.data.name)+'</span>';
+    const rules=$("bbs-nav").querySelector('a[href$="crown-society.html"]');rules?.after(a);
+  }
+  async function crownAnnouncements(season,element){
+    const r=await client.from("society_crown_announcements").select("id,title,body,created_at").eq("season_id",season.id).order("created_at",{ascending:false}).limit(30);
+    element.innerHTML=r.error?'<p class="bb-empty">Crown announcements unavailable. Please check back.</p>':(r.data||[]).map(a=>'<article class="bb-crown-announcement"><span class="bb-tag">High Council · '+esc(new Date(a.created_at).toLocaleDateString("en-US",{timeZone:"America/Chicago"}))+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.body)+'</p></article>').join("")||'<p class="bb-empty">No Crown announcements yet, Bestie.</p>';
+  }
+  async function crownReport(season,element){
+    const r=await client.from("society_crown_reports").select("published_at,standings,message").eq("season_id",season.id).order("published_at",{ascending:false}).limit(1).maybeSingle();
+    if(r.error){element.textContent="Crown reports unavailable.";return}
+    if(!r.data){element.innerHTML="<p>Waiting for the first published report.</p>";return}
+    const d=r.data,list=Array.isArray(d.standings)?d.standings:[];
+    element.innerHTML='<p><strong>'+esc(new Date(d.published_at).toLocaleDateString("en-US",{timeZone:"America/Chicago"}))+'</strong></p>'+list.map((x,i)=>'<div class="bb-stat"><span>#'+(i+1)+' '+esc(x.team_name)+'</span><strong>'+number(x.total_pages)+' pages · '+number(x.total_score??x.total_pages)+' points</strong></div>').join("")+'<p>'+esc(d.message||"Until the next reveal, Besties!")+'</p>';
+  }
+  function crownPreviewLink(){return isStaff()?'<a class="bb-btn light" href="'+to("team-chambers.html?preview=1")+'">✦ Preview active team layout</a>':"";}
   function crownDoor(){return '<a class="bb-crown-society-door" href="'+to("crown-society.html")+'">'+emblem(15)+'<div><span class="bb-kicker">The Crown Society</span><h2>The Rules, FAQs &amp; Crown Decrees</h2><p>Enter the Society to learn the competition rules, bonus points, gifting and participation expectations.</p></div><span class="bb-door-arrow" aria-hidden="true">→</span></a>';}
   function crownSociety(){
     if(!protectedPage())return;
@@ -302,7 +331,7 @@
   }
   async function crown(){
     if(!protectedPage())return;
-    main.innerHTML=intro("Monthly Crown",edition.month===1?"The Oathkeepers Edition: three teams, one crown.":"Every eligible page counts.",edition.label+" Edition")+crownDoor()+'<section class="bb-card bb-crown-lobby" id="crown-season"><h2>Opening the competition…</h2></section>'+footer();
+    main.innerHTML=intro("Monthly Crown",edition.month===1?"The Oathkeepers Edition: three teams, one crown.":"Every eligible page counts.",edition.label+" Edition")+crownDoor()+(isStaff()?'<div class="bb-crown-preview-action">'+crownPreviewLink()+'</div>':"")+'<section class="bb-card bb-crown-lobby" id="crown-season"><h2>Opening the competition…</h2></section>'+footer();
     const r=await client.from("crown_seasons").select("id,name,starts_on,ends_on,status").eq("starts_on",edition.start).maybeSingle();
     const target=$("crown-season");
     if(r.error){target.innerHTML="<h2>Competition unavailable</h2><p>We couldn’t load the current season.</p>";return}
@@ -320,33 +349,39 @@
     const teamList=await client.from("crown_teams").select("id,name,emoji").eq("season_id",season.id).order("name");
     const gates=(teamList.error?[]:teamList.data||[]);
     if(enrolled&&!gates.some(t=>t.id===enroll.data.team_id)&&team.data)gates.push({...team.data,id:enroll.data.team_id});
-    if(gates.length)target.insertAdjacentHTML("afterbegin",'<div class="bb-gate-heading"><span>✦</span><h2>Enter the Crown Chambers</h2><p>Enter your own team. Other team scores stay sealed until the weekly report.</p></div><div class="bb-team-gates">'+gates.map((t,i)=>{const mine=enrolled&&t.id===enroll.data.team_id;return '<article class="bb-team-gate '+(mine?"mine":"")+'">'+emblem([0,8,15][i%3])+'<h3>'+esc(t.name)+'</h3>'+(mine?link("team-chambers.html","Enter my team"):'<span class="bb-gate-lock">'+(enrolled?"Team members only":"Awaiting assignment")+'</span>')+'</article>';}).join("")+'</div>');
+    if(gates.length)target.insertAdjacentHTML("afterbegin",'<div class="bb-gate-heading"><span>✦</span><h2>Enter the Crown Chambers</h2><p>Enter your own team. Other team scores stay sealed until the weekly report.</p></div><div class="bb-team-gates">'+gates.map((t,i)=>{const mine=enrolled&&t.id===enroll.data.team_id;return '<article class="bb-team-gate '+(mine?"mine":"")+'" data-team-tint="'+teamTint(t.name,i)+'">'+emblem(teamEmblem(t.name,i))+'<h3>'+esc(t.name)+'</h3>'+(mine?link("team-chambers.html","Enter my team"):'<span class="bb-gate-lock">'+(enrolled?"Team members only":"Awaiting assignment")+'</span>')+'</article>';}).join("")+'</div>');
     // Existing members can acknowledge without changing their team assignment.
     const acknowledgment=await client.from("society_crown_agreements").select("rules_version").eq("season_id",season.id).eq("user_id",user.id).eq("rules_version","2027-01-v1").maybeSingle();
     const openSeason=["upcoming","active"].includes(season.status)&&chicago()<=season.ends_on;
     if(openSeason&&!acknowledgment.data){
       target.insertAdjacentHTML("beforeend",'<section class="bb-crown-agreement"><h3>'+(!enroll.data?"Join Monthly Crown":"Crown Society participation agreement")+'</h3><p>Read the '+link("crown-society.html","official Crown Society rules","")+' before '+(!enroll.data?"registering":"acknowledging")+'.</p><label class="bb-agree-check"><input type="checkbox" id="crown-agree-checkbox"> I have read and agree to the rules, gifting obligations, deadlines and consequences.</label><button class="bb-btn" id="join-crown" disabled>'+(!enroll.data?"Agree &amp; register":"Acknowledge the rules")+'</button><p id="join-message" role="status"></p></section>');
       const check=$("crown-agree-checkbox"),button=$("join-crown");check.onchange=()=>button.disabled=!check.checked;
-      button.onclick=async()=>{if(!check.checked)return;button.disabled=true;const x=await client.rpc("society_crown_agree",{p_season:season.id,p_acknowledged:true,p_register:!enroll.data});if(x.error){$("join-message").textContent=x.error.message;button.disabled=false;}else{button.hidden=true;check.disabled=true;$("join-message").textContent=!enroll.data?"Enrollment requested! HQ will assign your team.":"Agreement recorded. Welcome to the Crown Society.";if(!enroll.data)target.insertAdjacentHTML("beforeend",'<span class="bb-tag">Enrollment pending</span>');}};
+      button.onclick=async()=>{if(!check.checked)return;button.disabled=true;const x=await client.rpc("society_crown_agree",{p_season:season.id,p_acknowledged:true,p_register:!enroll.data});if(x.error){$("join-message").textContent=x.error.message;button.disabled=false;}else{button.hidden=true;check.disabled=true;$("join-message").textContent=!enroll.data?"Enrollment requested! HQ will assign your team.":"Agreement recorded. Welcome to the Crown Society.";location.reload();}};
     }
-    if(!enrolled){target.insertAdjacentHTML("beforeend",'<p class="bb-empty bb-section">HQ will confirm team assignments. No book submissions are available until you are assigned to a team.</p>'+(enroll.data?'<span class="bb-tag">Enrollment '+esc(enroll.data.status)+'</span>':""));return}
-    const today=chicago();
-    const canLog=season.status==="active"&&today>=season.starts_on&&today<=season.ends_on;
-    target.insertAdjacentHTML("afterend",'<div class="bb-bottom-grid"><section class="bb-card"><h2>Log your pages</h2><p>Completed or eligible partial books. One entry per title and author this month; log within 3 days, maximum 1,000 pages per day.</p>'+(canLog?'<form id="crown-form" class="bb-list"><label>Reading type<select name="read-type" class="bb-input"><option value="completed">Completed book</option><option value="partial">Eligible partial pages</option></select></label><label>Book title<input class="bb-input" name="title" required maxlength="250"></label><label>Author<input class="bb-input" name="author" required maxlength="250"></label><label>Pages<input class="bb-input" type="number" name="pages" min="1" max="1000" required></label><label>Date read / completed<input class="bb-input" type="date" name="date" min="'+esc(season.starts_on)+'" max="'+esc(today<season.ends_on?today:season.ends_on)+'" required></label><label>Rating (optional)<input class="bb-input" type="number" name="rating" min="0" max="5" step=".5"></label><button class="bb-btn" type="submit">Submit my pages</button><p id="crown-message" role="status"></p></form>':'<p class="bb-empty">Book logging opens when this season becomes active.</p>')+'</section><section class="bb-card"><h2>Weekly Crown Report</h2><p>All teams receive the same score reveal every seven days; only your own team’s live score is shown.</p><div id="crown-report" class="bb-list"><p>Waiting for the first published report.</p></div><hr style="border:0;border-top:1px solid var(--bb-line)"><h3>The Team Chambers</h3><p>Your team’s messages, leadership and reading activity.</p>'+link("team-chambers.html","Enter Team Chambers")+'</section></div><section class="bb-card bb-section"><div class="bb-section-head"><h2>My Reading Log</h2><button class="bb-btn light" id="crown-refresh">Refresh</button></div><div id="crown-log" class="bb-list"></div><button class="bb-btn light" id="crown-more" hidden>More books</button></section>');
+    if(acknowledgment.data||isStaff()){
+      target.insertAdjacentHTML("afterend",'<div class="bb-crown-hall-grid"><section class="bb-card"><div class="bb-section-head"><h2>♛ Crown Announcements</h2><span class="bb-tag">From HQ</span></div><div class="bb-list bb-scroll-list" id="crown-announcements">Opening the bulletin…</div></section><section class="bb-card"><h2>Weekly Crown Report</h2><p>Rival totals remain sealed until the seven-day reveal.</p><div id="crown-report" class="bb-list"><p>'+(enrolled?"Waiting for the first published report.":"Available when your team is assigned.")+'</p></div></section></div>');
+      await crownAnnouncements(season,$("crown-announcements"));if(enrolled)await crownReport(season,$("crown-report"));
+    }
+    if(!enrolled){target.insertAdjacentHTML("beforeend",'<p class="bb-empty bb-section">HQ will confirm team assignments. Your private team menu will appear when assigned.</p>'+(enroll.data?'<span class="bb-tag">Enrollment '+esc(enroll.data.status)+'</span>':""));return}
+    target.insertAdjacentHTML("beforeend",'<div class="bb-action-row bb-section">'+link("team-chambers.html","Enter "+(team.data?.name||"my Team Chambers"))+'</div>');
+    async function refresh(){
+      const [logs,score]=await Promise.all([client.from("crown_submissions").select("pages_read,status").eq("season_id",season.id).eq("user_id",user.id).limit(1000),client.rpc("society_crown_summary",{p_season_id:season.id})]);
+      if(!logs.error)$("crown-personal-pages").textContent=number((logs.data||[]).filter(x=>x.status==="eligible").reduce((n,x)=>n+Number(x.pages_read||0),0));
+      if(!score.error&&score.data){$("crown-team-pages").textContent=number(score.data.total_score);$("crown-team-pages").parentElement.querySelector(".bb-score-breakdown")?.remove();$("crown-team-pages").insertAdjacentHTML("afterend",'<p class="bb-score-breakdown">'+number(score.data.total_pages)+' pages · '+number(score.data.bonus_points)+' bonus points</p>');}
+      if($("crown-report"))await crownReport(season,$("crown-report"));if($("crown-announcements"))await crownAnnouncements(season,$("crown-announcements"));
+    }
+    await refresh();setInterval(()=>{if(document.visibilityState==="visible")refresh().catch(()=>{})},30000);
+  }
+  async function crownReading(season,root,agreed){
+    const today=chicago(),canLog=agreed&&season.status==="active"&&today>=season.starts_on&&today<=season.ends_on;
+    root.innerHTML='<section class="bb-card"><h2>Log your pages</h2><p>Completed or eligible partial books. One entry per title and author this month; log within 3 days, maximum 1,000 pages per day.</p>'+(canLog?'<form id="crown-form" class="bb-list"><label>Reading type<select name="read-type" class="bb-input"><option value="completed">Completed book</option><option value="partial">Eligible partial pages</option></select></label><label>Book title<input class="bb-input" name="title" required maxlength="250"></label><label>Author<input class="bb-input" name="author" required maxlength="250"></label><label>Pages<input class="bb-input" type="number" name="pages" min="1" max="1000" required></label><label>Date read / completed<input class="bb-input" type="date" name="date" min="'+esc(season.starts_on)+'" max="'+esc(today<season.ends_on?today:season.ends_on)+'" required></label><label>Rating (optional)<input class="bb-input" type="number" name="rating" min="0" max="5" step=".5"></label><button class="bb-btn" type="submit">Submit my pages</button><p id="crown-message" role="status"></p></form>':'<p class="bb-empty">Book logging opens when this season becomes active.</p>')+ '</section><section class="bb-card bb-section"><div class="bb-section-head"><h2>My Reading Log</h2><button class="bb-btn light" id="crown-refresh">Refresh</button></div><p><strong id="crown-personal-pages">—</strong> eligible pages this season</p><div id="crown-log" class="bb-list bb-scroll-list"></div><button class="bb-btn light" id="crown-more" hidden>More books</button></section>';
     let logRows=[],visible=12;
     function renderLogs(){const el=$("crown-log");el.innerHTML=logRows.slice(0,visible).map(b=>'<article class="bb-list-item"><strong>'+esc(b.book_title)+'</strong><p>'+esc(b.book_author)+" · "+number(b.pages_read)+" pages · "+(b.is_partial?"Partial":"Completed")+" · "+esc(b.completed_on)+" · "+esc(b.status)+'</p></article>').join("")||"<p>No logs for this season yet.</p>";$("crown-more").hidden=visible>=logRows.length;}
-    async function refresh(){
-      const data=await client.from("crown_submissions").select("id,book_title,book_author,pages_read,completed_on,status,is_partial").eq("season_id",season.id).eq("user_id",user.id).order("completed_on",{ascending:false}).limit(1000);
-      if(!data.error){logRows=data.data||[];const eligible=logRows.filter(x=>x.status==="eligible");$("crown-personal-pages").textContent=number(eligible.reduce((n,x)=>n+Number(x.pages_read||0),0));renderLogs();}else{$("crown-log").textContent="Unable to load your log.";}
-      // Never call the old unrestricted leaderboard from the member page.
-      const teamScore=await client.rpc("society_crown_summary",{p_season_id:season.id});
-      if(!teamScore.error&&teamScore.data!==null){$("crown-team-pages").parentElement.querySelector(".bb-score-breakdown")?.remove();$("crown-team-pages").textContent=number(teamScore.data.total_score);$("crown-team-pages").insertAdjacentHTML("afterend",'<p class="bb-score-breakdown">'+number(teamScore.data.total_pages)+' pages · '+number(teamScore.data.bonus_points)+' bonus points</p>');}
-      const report=await client.from("society_crown_reports").select("published_at,standings,message").eq("season_id",season.id).order("published_at",{ascending:false}).limit(1).maybeSingle();
-      if(!report.error&&report.data){const d=report.data;const list=Array.isArray(d.standings)?d.standings:[];$("crown-report").innerHTML='<p><strong>'+esc(new Date(d.published_at).toLocaleDateString())+'</strong></p>'+list.map((x,i)=>'<div class="bb-stat"><span>#'+(i+1)+' '+esc(x.team_name)+'</span><strong>'+number(x.total_pages)+' pages · '+number(x.total_score??x.total_pages)+' points</strong></div>').join("")+'<p>'+esc(d.message||"Until the next reveal, Besties!")+'</p>';}
-    }
+    async function refresh(){const data=await client.from("crown_submissions").select("id,book_title,book_author,pages_read,completed_on,status,is_partial").eq("season_id",season.id).eq("user_id",user.id).order("completed_on",{ascending:false}).limit(1000);if(data.error){$("crown-log").textContent="Unable to load your log.";return}logRows=data.data||[];$("crown-personal-pages").textContent=number(logRows.filter(x=>x.status==="eligible").reduce((n,x)=>n+Number(x.pages_read||0),0));renderLogs();}
     $("crown-refresh").addEventListener("click",refresh);$("crown-more").addEventListener("click",()=>{visible+=12;renderLogs()});
     $("crown-form")?.addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),b=form.querySelector("button");b.disabled=true;$("crown-message").textContent="Submitting…";try{const x=await client.rpc("society_submit_crown_pages",{p_season:season.id,p_member:user.id,p_title:String(f.get("title")).trim(),p_author:String(f.get("author")).trim(),p_pages:Number(f.get("pages")),p_rating:f.get("rating")===""?null:Number(f.get("rating")),p_read_on:f.get("date"),p_partial:f.get("read-type")==="partial"});if(x.error)throw x.error;form.reset();$("crown-message").textContent="Book submitted! Your eligible pages are counted.";await refresh();}catch(e){$("crown-message").textContent=e.message||"Unable to submit.";}finally{b.disabled=false;}});
-    await refresh();setInterval(()=>{if(document.visibilityState==="visible")refresh().catch(()=>{})},30000);
+
+    await refresh();
   }
   async function quarters(){
     if(!protectedPage())return;
@@ -423,7 +458,7 @@
       const sync=()=>{const active=sidebar.querySelector(".nav-btn.active");if(active?.closest("details"))active.closest("details").open=true;};window.addEventListener("hashchange",sync);setTimeout(sync,250);
     }
   }
-  async function boot(){initShell();await authenticate();restyleLegacy();const ctx={client,user,profile,staff,main,edition,approved:approved(),isStaff:isStaff(),esc,safeURL,number,link,external,intro,tile,footer,$,to,loadWallet,protectedPage,chicago};window.BB_SOCIETY_CONTEXT=ctx;if(window.BB_SOCIETY_FUNCTIONS?.decorate)window.BB_SOCIETY_FUNCTIONS.decorate(ctx).catch(()=>{});if(route==="activity-alphabet.html"&&page==="legacy"&&window.BB_SOCIETY_FUNCTIONS?.alphabetNav)window.BB_SOCIETY_FUNCTIONS.alphabetNav(ctx).catch(()=>{});if(!main)return;switch(page){case"home":await home();break;case"quarters":await quarters();if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.rounds(ctx);break;case"crown":await crown();break;case"crown-society":crownSociety();break;case"society-bookshelf":bookshelf();if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.reviews(ctx);break;case"society-dossier":await dossier();break;case"bestie-registry":await registry();break;case"hall-of-distinction":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.distinction(ctx);else distinction();break;case"gilded-vault":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.vault(ctx);else vault();break;case"high-council":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.council(ctx);else council();break;case"team-chambers":await window.BB_SOCIETY_FUNCTIONS?.team(ctx);break;}}
+  async function boot(){initShell();await authenticate();restyleLegacy();const ctx={client,user,profile,staff,main,edition,approved:approved(),isStaff:isStaff(),esc,safeURL,number,link,external,intro,tile,footer,$,to,loadWallet,protectedPage,chicago,teamTint,teamEmblem,crownReading,crownReport};window.BB_SOCIETY_CONTEXT=ctx;if(window.BB_SOCIETY_FUNCTIONS?.decorate)window.BB_SOCIETY_FUNCTIONS.decorate(ctx).catch(()=>{});if(route==="activity-alphabet.html"&&page==="legacy"&&window.BB_SOCIETY_FUNCTIONS?.alphabetNav)window.BB_SOCIETY_FUNCTIONS.alphabetNav(ctx).catch(()=>{});if(approved())loadCrownSubmenu().catch(()=>{});if(!main)return;switch(page){case"activity-bingo":case"activity-alphabet":case"activity-side-quest":{const key={"activity-bingo":"reading_bingo","activity-alphabet":"alphabet_rush","activity-side-quest":"side_quest"}[page];if(!window.BB_SOCIETY_ACTIVITIES?.play)throw Error("Activity module failed to load");await window.BB_SOCIETY_ACTIVITIES.play(ctx,key);break;}case"home":await home();break;case"quarters":await quarters();if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.rounds(ctx);break;case"crown":await crown();break;case"crown-society":crownSociety();break;case"society-bookshelf":bookshelf();if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.reviews(ctx);break;case"society-dossier":await dossier();break;case"bestie-registry":await registry();break;case"hall-of-distinction":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.distinction(ctx);else distinction();break;case"gilded-vault":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.vault(ctx);else vault();break;case"high-council":if(window.BB_SOCIETY_FUNCTIONS)await window.BB_SOCIETY_FUNCTIONS.council(ctx);else council();break;case"team-chambers":await window.BB_SOCIETY_FUNCTIONS?.team(ctx);break;}}
   boot().catch(error=>{console.error("Society failed to initialize",error);if(main)main.innerHTML=intro("The Society Hall","The Society could not load right now.")+link("login.html","Enter the Society");});
   const loadedChicago=chicago();
   async function checkSocietyClock(){if(!approved()||document.visibilityState!=="visible")return;const now=chicago();if(now.slice(0,7)!==loadedChicago.slice(0,7)&&["home","society-dossier","quarters","crown","team-chambers"].includes(page)){location.reload();return;}if(now!==loadedChicago&&page==="crown"){location.reload();return;}loadNotices(false).catch(()=>{});
