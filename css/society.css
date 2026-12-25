@@ -819,3 +819,5 @@ body[data-bb-frame=rose] .bbs-avatar{outline-color:#e78aaf}body[data-bb-frame=mi
 .private-book-description[open] summary{margin-bottom:10px}
 .private-book-description textarea{min-height:64px;width:100%;box-sizing:border-box}
 #shelfPagination{justify-content:center;align-items:center;margin-top:15px}
+
+#society-main .bb-footer{flex-wrap:wrap}.bb-policy-links{display:flex;flex-wrap:wrap;gap:6px 15px;align-items:center;justify-content:center}.bb-policy-links a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600}.bb-policy-legacy{padding:18px;text-align:center;color:#751c4b;font-size:12px}

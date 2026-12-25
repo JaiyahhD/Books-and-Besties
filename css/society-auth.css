@@ -39,3 +39,5 @@ body.society-auth:before{content:"";position:fixed;inset:0;background:linear-gra
 .society-auth .bb-oauth-btn small{font-size:10px;font-weight:600}
 .society-auth .bb-oauth-status{font-size:12px;color:#ffd0da}
 .society-auth .bb-oauth-btn:disabled{opacity:.62;cursor:not-allowed}
+
+.society-auth .bb-policy-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 15px;margin:18px 0 0;font-size:12px;line-height:1.5}.society-auth .bb-policy-consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5}.society-auth .bb-policy-consent input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#df9ebf}
