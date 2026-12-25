@@ -9,23 +9,26 @@ function makeClient(){const c=window.BB_CONFIG;if(!window.supabase||!c?.SUPABASE
 async function enabled(client){const r=await client.from("society_oauth_options").select("provider,enabled");return r.error?{}:Object.fromEntries((r.data||[]).map(x=>[x.provider,x.enabled===true]))}
 function status(el,message,error=false){el.textContent=message;el.classList.toggle("bb-error",error)}
 async function signIn(client,provider,el,button,mode="signin"){
- button.disabled=true;try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode}));const r=await client.auth.signInWithOAuth({provider,options:{scopes:scopes(provider),redirectTo:dest()}});if(r.error)throw r.error;}
+ button.disabled=true;try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode,provider}));const r=await client.auth.signInWithOAuth({provider,options:{scopes:scopes(provider),redirectTo:dest()}});if(r.error)throw r.error;}
  catch(err){sessionStorage.removeItem("bb-oauth-flow");status(el,err.message||"This provider is unavailable. You can still use your existing sign-in.",true);button.disabled=false}
 }
 async function renderLogin(root,{mode="signin",client:existingClient=null}={}){
  if(!root)return;let client;try{client=existingClient||makeClient()}catch{return;}const flags=await enabled(client),signup=mode==="signup",home=mode==="home";
- root.hidden=false;root.innerHTML='<div class="bb-oauth-divider"><span>'+(signup?"or join with":home?"or enter / join with":"or enter with")+'</span></div><div class="bb-oauth-buttons">'+Object.entries(providers).map(([p,label])=>'<button type="button" class="bb-oauth-btn bb-oauth-'+p+'" data-provider="'+p+'" '+(!flags[p]?'disabled title="Awaiting HQ provider setup"':'')+'><span aria-hidden="true">'+(p==="facebook"?"f":"✦")+'</span>'+(signup?"Join with ":"Continue with ")+label+(!flags[p]?'<small>Coming soon</small>':'')+'</button>').join("")+'</div><p class="bb-oauth-hint">'+(Object.values(flags).some(Boolean)?(signup||home?"New Besties still require HQ membership approval. ":"")+"Already a Bestie? Link your provider in Society Dossier first to keep your existing account.":"Social sign-ins are awaiting HQ setup. Email and password remain available.")+'</p><p class="bb-oauth-status" role="status"></p>';
- if(home){root.insertAdjacentHTML("beforeend",'<p class="bb-oauth-hint">New accounts: by joining, you agree to the <a href="terms.html">Terms of Service</a> and acknowledge the <a href="privacy.html">Privacy Policy</a>.</p>');}
+ const available=Object.entries(providers).filter(([p])=>flags[p]===true);
+ if(!available.length){root.hidden=true;root.innerHTML="";return}
+ root.hidden=false;root.innerHTML='<div class="bb-oauth-divider"><span>'+(signup?"or join with":home?"or enter / join with":"or enter with")+'</span></div><div class="bb-oauth-buttons">'+available.map(([p,label])=>'<button type="button" class="bb-oauth-btn bb-oauth-'+p+'" data-provider="'+p+'"><span aria-hidden="true">'+(p==="facebook"?"f":"✦")+'</span>'+(signup?"Join with ":"Continue with ")+label+'</button>').join("")+'</div><p class="bb-oauth-hint">New Besties still require HQ membership approval. Already a Bestie? Sign in with your original email and connect your provider in Society Dossier first, especially if your provider uses a different email.</p><p class="bb-oauth-status" role="status"></p>';
+ if(home||!signup){root.insertAdjacentHTML("beforeend",'<p class="bb-oauth-hint">New accounts: by joining, you agree to the <a href="terms.html">Terms of Service</a> and acknowledge the <a href="privacy.html">Privacy Policy</a>.</p>');}
  root.querySelectorAll("[data-provider]:not([disabled])").forEach(b=>b.onclick=()=>signIn(client,b.dataset.provider,root.querySelector("[role=status]"),b,signup||home?"signup":"signin"));
 }
 async function renderConnections(client,user,root){
  const [flags,auth]=await Promise.all([enabled(client),client.auth.getUser()]);
  const actual=auth.data?.user;if(!actual||actual.id!==user.id){root.innerHTML="<h2>Connected sign-ins</h2><p>Sign in again to manage your connections.</p>";return}
  const identities=new Set((actual.identities||[]).map(x=>x.provider));
- root.innerHTML='<div class="bb-section-head"><div><h2>Connected sign-ins</h2><p>Link optional sign-in methods to your existing Bestie account. No new membership or roles are created by linking.</p></div></div><div class="bb-connection-grid">'+Object.entries(providers).map(([p,label])=>'<article class="bb-connection-tile"><span class="bb-oauth-symbol '+p+'">'+(p==="facebook"?"f":"✦")+'</span><div><h3>'+label+'</h3><p>'+(identities.has(p)?"Connected":flags[p]?"Not connected":"Awaiting HQ setup")+'</p></div>'+(identities.has(p)?'<span class="bb-tag">Linked</span>':flags[p]?'<button class="bb-btn light" type="button" data-link="'+p+'">Connect</button>':'')+'</article>').join("")+'</div><p class="bb-oauth-hint">Your existing email/password sign-in remains available. A connection is never required for membership.</p><p role="status" class="bb-oauth-status"></p>';
+ const available=Object.entries(providers).filter(([p])=>flags[p]===true||identities.has(p));
+ root.innerHTML='<div class="bb-section-head"><div><h2>Connected sign-ins</h2><p>Link optional sign-in methods to your existing Bestie account. No new membership or roles are created by linking.</p></div></div>'+ (available.length?'<div class="bb-connection-grid">'+available.map(([p,label])=>'<article class="bb-connection-tile"><span class="bb-oauth-symbol '+p+'">'+(p==="facebook"?"f":"✦")+'</span><div><h3>'+label+'</h3><p>'+(identities.has(p)?(flags[p]?"Connected":"Connected · sign-in currently unavailable"):"Not connected")+'</p></div>'+(identities.has(p)?'<span class="bb-tag">Linked</span>':'<button class="bb-btn light" type="button" data-link="'+p+'">Connect</button>')+'</article>').join("")+'</div>':'<p>No optional sign-ins are currently available.</p>')+'<p class="bb-oauth-hint">Your existing email/password sign-in remains available. A connection is never required for membership.</p><p role="status" class="bb-oauth-status"></p>';
  root.querySelectorAll("[data-link]").forEach(b=>b.onclick=async()=>{
   const p=b.dataset.link;if(!confirm("Connect "+providers[p]+" to your existing Bestie account?"))return;b.disabled=true;
-  try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode:"link",expectedUser:user.id}));const r=await client.auth.linkIdentity({provider:p,options:{scopes:scopes(p),redirectTo:dest()}});if(r.error)throw r.error}
+  try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode:"link",provider:p,expectedUser:user.id}));const r=await client.auth.linkIdentity({provider:p,options:{scopes:scopes(p),redirectTo:dest()}});if(r.error)throw r.error}
   catch(err){sessionStorage.removeItem("bb-oauth-flow");status(root.querySelector("[role=status]"),err.message||"Connection failed. Your existing login has not changed.",true);b.disabled=false}
  });
 }
@@ -36,10 +39,12 @@ async function callback(root){
  const fail=message=>{root.innerHTML='<h1>Society sign-in</h1><p role="alert">'+esc(message)+'</p><a class="bb-btn" href="'+returnPath+'">Return to the Society</a>';sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname)};
  try{
   const error=params.get("error_description")||hash.get("error_description")||params.get("error")||hash.get("error");if(error){fail(error);return}
+  if(!["signin","signup","link"].includes(flow.mode)||!Object.hasOwn(providers,flow.provider)){fail("No active social sign-in request was found. Please start again from the Society.");return}
   const client=makeClient();let session=await client.auth.getSession();if(!session.data?.session&&params.get("code"))session=await client.auth.exchangeCodeForSession(params.get("code"));
   if(session.error||!session.data?.session)throw session.error||Error("The sign-in did not complete. You may still use your original password login.");
   const u=await client.auth.getUser(),user=u.data?.user;if(u.error||!user)throw u.error||Error("Could not verify your account.");
   if(flow.mode==="link"&&(!flow.expectedUser||flow.expectedUser!==user.id)){await client.auth.signOut({scope:"local"});throw Error("The returned identity did not match your existing account. Please sign in with your original email and contact HQ. No accounts were merged.")}
+  if(!(user.identities||[]).some(identity=>identity.provider===flow.provider)){if(flow.mode!=="link")await client.auth.signOut({scope:"local"});throw Error("The requested sign-in was not connected. Please try again from your original account.")}
   const p=await client.from("profiles").select("id,membership_status,display_name").eq("id",user.id).maybeSingle();
   if(p.data?.membership_status==="pending"&&!p.error&&flow.mode!=="link"){
    await client.auth.signOut({scope:"local"});sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);
