@@ -710,3 +710,21 @@ body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important
 #society-main .bb-crown-trial-tile button{width:100%}
 @media(max-width:850px){#society-main .bb-crown-hall-grid,#society-main #team-reading-root{grid-template-columns:1fr}#society-main .bb-crown-trial-grid{grid-template-columns:1fr}#society-main .bb-team-tabs button{min-height:44px}}
 @media(max-width:560px){#society-main .bb-team-hero{padding:13px;gap:10px;min-height:125px}#society-main .bb-team-hero .bb-emblem{width:65px}#society-main .bb-team-herotag{display:none}#society-main .bb-team-stat-strip{gap:5px}#society-main .bb-team-stat-strip article{padding:8px 6px}#society-main .bb-team-stat-strip strong{font-size:19px}#society-main .bb-team-stat-strip span{font-size:10px}}
+#society-main .bb-trial-board{margin-top:15px;background:#fff9ef;border:1px solid var(--bb-line);border-radius:16px;padding:16px}
+#society-main .bb-trial-stage-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+#society-main .bb-trial-stage-buttons button{min-width:40px;min-height:42px}
+#society-main .bb-trial-stage-buttons button[aria-pressed="true"]{background:var(--bb-berry);color:white;border-color:var(--bb-gold)}
+#society-main .bb-trial-stage-buttons button.sealed{border-color:#3c795f}
+#society-main .bb-trial-challenge{border-radius:12px;border:1px solid #e4c39f;padding:16px;background:linear-gradient(135deg,#fffaf2,#f8e4ef)}
+#society-main .bb-trial-prompt{white-space:pre-line;font-size:17px;line-height:1.55}
+#society-main .bb-trial-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#society-main .bb-trial-choice{display:flex;gap:8px;align-items:center;padding:15px;border:1px solid #d7b07b;background:#fff9f1;border-radius:12px;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+#society-main .bb-trial-choice:has(input:checked){background:#f6c8de;border-color:#9b4270}
+#society-main .bb-trial-read-meter{display:grid;gap:7px;padding:10px;border-radius:10px;background:#f3e7d9}
+#society-main .bb-trial-read-meter progress{width:100%;accent-color:#3c795f;height:18px}
+#society-main .bb-trial-schedule{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#society-main .bb-trial-schedule label{display:grid;gap:4px}
+#society-main [data-trial-status]{font-weight:650;color:#753451;margin:10px 0}
+#society-main .bb-hq-description{font-size:13px;line-height:1.45;color:var(--bb-muted);margin:0;flex:1}
+#society-main .bb-council-shortcut{min-height:118px}
+#society-main .bb-star-rating{color:#754858;font-weight:650}

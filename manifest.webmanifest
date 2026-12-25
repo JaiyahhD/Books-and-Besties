@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Books & Besties | The Bestie Society",
-  "short_name": "Bestie Society",
+  "name": "Books & Besties",
+  "short_name": "Books & Besties",
   "description": "Read, connect, belong. Twelve literary worlds. One Society.",
   "lang": "en-US",
   "start_url": "./index.html",
@@ -10,12 +10,32 @@
   "background_color": "#fff9ef",
   "theme_color": "#391329",
   "icons": [
-    {"src":"assets/society-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"assets/society-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+    {
+      "src": "assets/society-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/society-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
-    {"name":"Enchanted Quarters","short_name":"Activities","url":"./activities.html"},
-    {"name":"Monthly Crown","url":"./monthly-crown.html"},
-    {"name":"My Bookshelf","url":"./society-bookshelf.html"}
+    {
+      "name": "Enchanted Quarters",
+      "short_name": "Activities",
+      "url": "./activities.html"
+    },
+    {
+      "name": "Monthly Crown",
+      "url": "./monthly-crown.html"
+    },
+    {
+      "name": "My Bookshelf",
+      "url": "./society-bookshelf.html"
+    }
   ]
 }
