@@ -728,3 +728,39 @@ body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important
 #society-main .bb-hq-description{font-size:13px;line-height:1.45;color:var(--bb-muted);margin:0;flex:1}
 #society-main .bb-council-shortcut{min-height:118px}
 #society-main .bb-star-rating{color:#754858;font-weight:650}
+
+/* Odyssey: a compact winding, interactive route, distinct from the puzzle stage strips. */
+#society-main .bb-odyssey-map{position:relative;overflow:hidden;border:1px solid #c89e5e;border-radius:16px;padding:20px;background:radial-gradient(ellipse at center,#ffe7a9d9,#c88b52aa),url("../assets/january-arcana-art.webp") center/cover;color:#472840;margin:14px 0}
+#society-main .bb-map-heading{text-align:center;margin-bottom:16px;color:#4b253b}
+#society-main .bb-map-heading span{font-size:10px;font-weight:800;letter-spacing:2px}
+#society-main .bb-map-heading h3{font-size:clamp(22px,4vw,34px);margin:4px 0}
+#society-main .bb-map-heading p{font-weight:700;margin:0}
+#society-main .bb-map-route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative;padding:4px}
+#society-main .bb-map-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:145px;text-align:center;border:1px solid #976e4b;border-radius:18px;background:#fff5dbf2;padding:9px 5px;color:#4c2438;box-shadow:0 4px 0 #80513d44;cursor:pointer;font-family:inherit}
+#society-main .bb-map-node:nth-child(5){grid-column:4;grid-row:2}
+#society-main .bb-map-node:nth-child(6){grid-column:3;grid-row:2}
+#society-main .bb-map-node:nth-child(7){grid-column:2;grid-row:2}
+#society-main .bb-map-node:after{content:"";height:3px;width:16px;position:absolute;right:-17px;top:50%;border-top:2px dashed #75482d}
+#society-main .bb-map-node:nth-child(4):after{width:0;height:18px;right:50%;top:100%;border-top:0;border-left:2px dashed #75482d}
+#society-main .bb-map-node:nth-child(5):after,#society-main .bb-map-node:nth-child(6):after{right:auto;left:-17px}
+#society-main .bb-map-node:nth-child(7):after{display:none}
+#society-main .bb-map-medallion{display:grid;place-items:center;border:2px solid #b18b45;background:#422139;color:#ffdf9a;width:43px;height:43px;border-radius:50%;font-size:22px;box-shadow:0 0 0 3px #d9b76d66}
+#society-main .bb-map-node small{font-size:9px;letter-spacing:.6px;font-weight:800}
+#society-main .bb-map-node strong{font-size:14px;line-height:1.15;overflow-wrap:anywhere}
+#society-main .bb-map-state{font-size:11px;font-weight:700;margin-top:auto}
+#society-main .bb-map-node.locked{background:#eee2d7e6;color:#7b6b68;cursor:default;opacity:1}
+#society-main .bb-map-node.locked .bb-map-medallion{background:#6a5c61;border-color:#b3a794;box-shadow:none}
+#society-main .bb-map-node.sealed{background:#e9f4df;border-color:#50754e}
+#society-main .bb-map-node.sealed .bb-map-medallion{background:#3a674d}
+#society-main .bb-map-node[aria-pressed="true"]{outline:3px solid #a74170;outline-offset:2px;box-shadow:0 0 24px #fff6b9}
+#society-main .bb-mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0}
+#society-main .bb-mission{min-width:0;border:1px solid #d6ac87;background:linear-gradient(135deg,#fffaf3,#f5e0ef);border-radius:13px;padding:13px;overflow-wrap:anywhere}
+#society-main .bb-mission h4{font-family:Georgia,serif;font-size:18px;color:#792047;margin:10px 0 4px}
+#society-main .bb-mission-progress{font-weight:700;color:#71384d;font-size:12px}
+#society-main .bb-mission-logs{max-height:250px;overflow:auto;display:grid;gap:5px;margin:10px 0}
+#society-main .bb-mission-log{display:grid;gap:3px;background:#fff9f2;border:1px solid #e3c4a4;border-radius:8px;padding:8px}
+#society-main .bb-mission-log small{font-size:12px}
+#society-main .bb-mission-editor{display:grid;gap:7px;border:1px solid var(--bb-line);border-radius:10px;padding:10px;margin:7px 0}
+#society-main .bb-mission-editor label{display:block}
+@media(max-width:600px){#society-main .bb-map-route{grid-template-columns:1fr;gap:12px}#society-main .bb-map-node:nth-child(n){grid-row:auto;grid-column:auto;min-height:90px;display:grid;grid-template-columns:46px 1fr;align-items:center;text-align:left;padding:10px;gap:3px 12px}#society-main .bb-map-medallion{grid-row:span 3}#society-main .bb-map-node:nth-child(n):after{left:32px;right:auto;top:100%;width:0;height:13px;border-top:0;border-left:2px dashed #75482d}#society-main .bb-map-node:nth-child(7):after{display:none}}
+#society-main .bb-trial-board [hidden]{display:none!important}
