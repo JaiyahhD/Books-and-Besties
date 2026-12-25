@@ -470,3 +470,22 @@ body[data-society-route="library.html"] .book details p{margin:6px 0 1px;white-s
 #society-main .bb-team-rules-link .bb-btn{margin-left:auto}
 @media(max-width:900px){#society-main .bb-crown-rules-layout{grid-template-columns:1fr}}
 @media(max-width:560px){#society-main .bb-crown-society-door{padding:11px 9px;gap:8px}#society-main .bb-crown-society-door .bb-emblem{width:56px}#society-main .bb-crown-society-door h2{font-size:20px}#society-main .bb-door-arrow{width:31px;height:31px;font-size:17px}#society-main .bb-crown-rule p{padding:0 10px 10px}#society-main .bb-team-rules-link{flex-wrap:wrap}#society-main .bb-team-rules-link .bb-btn{margin-left:0}}
+
+/* Permanent Crown rules link, winner-day calendar and Dossier announcement strip. */
+#bbs-sidebar a.bbs-crown-rules{margin-left:10px;font-size:11px;border-left:1px solid #d9a66378;padding-left:12px;color:#f7d6b2}
+.society-collapsed #bbs-sidebar a.bbs-crown-rules{margin-left:0;border-left:0;padding-left:4px}
+#society-main .bb-crown-calendar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;padding:12px 15px;margin:12px 0 16px;border:1px solid #d7ad76;border-radius:12px;background:#f7e7d9;color:#70264a}
+#society-main .bb-crown-calendar p{flex:1;min-width:170px;margin:0;font-size:.87rem}
+#society-main .bb-monthly-preview,.bb-dialog .bb-monthly-preview{font-size:.85rem;color:#6e3452;line-height:1.5;margin:6px 0}
+#society-main .bb-dossier-notice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:15px;margin-bottom:14px;padding:14px 20px;background:linear-gradient(110deg,#f9d6e5,#fff0dd);border:1px solid #cfa16f;border-radius:13px;color:#642146}
+#society-main .bb-dossier-notice .bb-kicker{color:#875475;font-size:.68rem}
+#society-main .bb-dossier-notice h3{margin:3px 0;font-size:1.14rem;color:#7d2350}
+#society-main .bb-dossier-notice p{margin:2px 0;font-size:.85rem;line-height:1.4;overflow-wrap:anywhere}
+#society-main .bb-notice-emblem{width:43px;height:43px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#632243,#ad497d);color:#ffe3a8;border:1px solid #e4c47d;font-size:1.45rem}
+#society-main .bb-dossier-adventures{display:flex;align-items:center;justify-content:space-between;gap:20px;overflow:hidden;background:linear-gradient(120deg,#421e43,#70274b);border:1px solid #cd984f;padding:20px 25px}
+#society-main .bb-dossier-adventures h2{color:#fff0cf;margin:6px 0;font-size:clamp(24px,2.7vw,34px)}
+#society-main .bb-dossier-adventures p{color:#fbd4e1}
+#society-main .bb-dossier-adventure-content{min-width:0}
+#society-main .bb-dossier-activity-emblems{display:flex;align-items:center;gap:7px;flex-shrink:0}
+#society-main .bb-dossier-activity-emblems .bb-emblem{width:clamp(44px,7vw,90px);filter:drop-shadow(0 4px 6px #1f0c2688)}
+@media(max-width:600px){#society-main .bb-dossier-notice{grid-template-columns:auto minmax(0,1fr);padding:12px;gap:8px}#society-main .bb-dossier-notice>.bb-btn{grid-column:2;justify-self:start}#society-main .bb-dossier-adventures{flex-direction:column;align-items:flex-start;padding:16px;gap:12px}#society-main .bb-crown-calendar{align-items:flex-start}#society-main .bb-crown-calendar .bb-btn{width:auto}}
