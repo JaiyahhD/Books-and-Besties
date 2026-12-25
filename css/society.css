@@ -430,3 +430,43 @@ body.society-workspace-embed .workspace .section-heading{font-size:23px!importan
 body[data-society-route="library.html"] .book details{margin:6px 0;padding:6px 8px;border-radius:6px;border:1px solid #d4aa9c;background:#fff7e9}
 body[data-society-route="library.html"] .book details summary{font:650 12px var(--bb-sans);color:#7b2450;cursor:pointer}
 body[data-society-route="library.html"] .book details p{margin:6px 0 1px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Crown Society entrance, compact book of decrees, and one-line custom seals. */
+#society-main .bb-custom-role-grid{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-color:#b5799a #f3dce7;scrollbar-width:thin;padding:4px 2px 12px;overscroll-behavior-inline:contain}
+#society-main .bb-custom-role-grid>.bb-card{flex:0 0 min(250px,83vw);min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between}
+#society-main .bb-custom-role-grid>.bb-card h3{margin-bottom:5px}
+#society-main #seal-prev,#society-main #seal-next{width:32px;min-height:32px;padding:4px 8px;font-size:19px;line-height:1}
+#society-main .bb-crown-society-door{display:flex;gap:15px;align-items:center;text-decoration:none;padding:15px 18px;margin:0 0 14px;border:2px solid #d5aa6b;border-radius:13px;background:linear-gradient(108deg,#24172ded,#6b214ae0 65%,#341b39b0),url('../assets/society-hall-art.webp') center/cover;box-shadow:inset 0 0 0 3px #d7a66a33,0 4px 9px #3d153127;color:#fff0d1}
+#society-main .bb-crown-society-door:hover{filter:brightness(1.07)}
+#society-main .bb-crown-society-door .bb-emblem{width:79px}
+#society-main .bb-crown-society-door h2{color:#ffdf9c;font:italic 650 26px var(--bb-serif);margin:3px 0}
+#society-main .bb-crown-society-door .bb-kicker{color:#f5c0db;font-weight:700}
+#society-main .bb-crown-society-door p{font-size:12px;color:#f7dfe7;margin:4px 0}
+#society-main .bb-door-arrow{flex-shrink:0;margin-left:auto;font-size:23px;border:1px solid #d7a66b;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;color:#ffe1a4}
+#society-main .bb-crown-rules-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:13px;align-items:start}
+#society-main .bb-crown-side{display:grid;gap:12px;min-width:0}
+#society-main .bb-crown-rule{border:1px solid #d5ae84;background:linear-gradient(120deg,#fff8ea,#f8e5ed);border-radius:9px;margin:7px 0;overflow:hidden}
+#society-main .bb-crown-rule summary{display:flex;align-items:center;gap:9px;padding:10px 12px;margin:0;list-style:none;font-size:15px;color:#6c264b;cursor:pointer}
+#society-main .bb-crown-rule summary::-webkit-details-marker{display:none}
+#society-main .bb-crown-rule summary:after{content:"+";margin-left:auto;font-size:19px;color:#9b643f}
+#society-main .bb-crown-rule[open] summary:after{content:"−"}
+#society-main .bb-rule-number{flex:0 0 29px;height:29px;display:grid;place-items:center;border:1px solid #cfa15f;border-radius:50%;background:#6d244a;color:#ffeacc;font:650 12px var(--bb-serif)}
+#society-main .bb-crown-rule p{font-size:13px;line-height:1.6;padding:0 14px 12px 50px;margin:0}
+#society-main .bb-crown-reminder{font:italic 650 17px/1.4 var(--bb-serif);color:#76244b;margin:17px 0 12px;padding:11px;background:#f4d6e5;border-left:3px solid #c59b61}
+#society-main .bb-crown-bonus-guide{background:linear-gradient(135deg,#381b37,#68274d)!important;color:#ffe9d6;border:1px solid #d5aa6b}
+#society-main .bb-crown-bonus-guide h2{color:#ffdda2}
+#society-main .bb-crown-bonus-guide p{color:#f4d8e5;font-size:13px}
+#society-main .bb-bonus-reward{display:flex;justify-content:space-between;gap:9px;align-items:center;border-bottom:1px solid #d09f6655;padding:10px 0;font-size:13px;color:#fff4dc}
+#society-main .bb-bonus-reward strong{color:#ffda99;font:700 18px var(--bb-serif)}
+#society-main .bb-crown-faq{padding:8px 0;border-bottom:1px solid #dfb9ca}
+#society-main .bb-crown-faq summary{font-size:13px;line-height:1.4}
+#society-main .bb-crown-faq p{font-size:12px;margin:7px 0}
+#society-main .bb-crown-agreement{background:linear-gradient(130deg,#f6dbe7,#fff2dc);border:1px solid #cda363;border-radius:12px;margin-top:14px;padding:13px}
+#society-main .bb-crown-agreement p{font-size:13px;margin:5px 0 8px}
+#society-main .bb-agree-check{display:flex;align-items:flex-start;gap:10px;margin:10px 0;font-size:13px;font-weight:650}
+#society-main .bb-agree-check input{accent-color:#8b2556;width:17px;height:17px;flex:0 0 17px}
+#society-main .bb-team-rules-link{display:flex;align-items:center;gap:12px;margin-bottom:12px;border-color:#cda363}
+#society-main .bb-team-rules-link p{font-size:12px;margin:3px 0}
+#society-main .bb-team-rules-link .bb-btn{margin-left:auto}
+@media(max-width:900px){#society-main .bb-crown-rules-layout{grid-template-columns:1fr}}
+@media(max-width:560px){#society-main .bb-crown-society-door{padding:11px 9px;gap:8px}#society-main .bb-crown-society-door .bb-emblem{width:56px}#society-main .bb-crown-society-door h2{font-size:20px}#society-main .bb-door-arrow{width:31px;height:31px;font-size:17px}#society-main .bb-crown-rule p{padding:0 10px 10px}#society-main .bb-team-rules-link{flex-wrap:wrap}#society-main .bb-team-rules-link .bb-btn{margin-left:0}}

@@ -1,0 +1,35 @@
+# The Bestie Society™ Transformation Roadmap
+
+Target: the January 2027 Society launch. Work stays on `2027-makeover` until HQ reviews it. Preserve existing accounts, reading history, membership, and the existing calendar; never reset the production database.
+
+| Chapter | Scope | Current checkpoint |
+| --- | --- | --- |
+| 01 • The Ancient Archives | Repository audit, database inventory, backups and account preservation | Repository and database inventory reviewed; backup reported by HQ. Restore and pre-launch data verification remain. |
+| 02 • The Society Reborn | Logo, crest, permanent aesthetic, typography and mockups | Society visual identity established and approved; polish as needed. |
+| 03 • Beyond the Gates | Authentication, Society Induction, account linking and permissions | Existing authentication retained; induction and role tools redesigned. Verify first-login flow, provider configuration, and account linking before launch. |
+| 04 • The Grand Unveiling | Society Hall, unified navigation, Monthly Editions and Society Selection | Homepage and edition design approved. January's Legendborn visual edition is separate from the Immortal Dark Society Selection. Verify member and logged-out views. |
+| 05 • The Enchanted Trials | Monthly Bingo, Alphabet Rush and Side Quests | Recurring activity management and hub in place; individual activity pages, January configuration and end-to-end testing still need attention. |
+| 06 • The Battle for the Crown | Monthly Crown, teams, leadership, reports and Team Chambers | Three confirmed January teams, Crown Society rules entrance, one required Oathkeeper with optional second, and one completed/partial reading log per book/month implemented in branch. Apply the migration and confirm teams, rosters, agreement, scoring, privacy and reports; HQ will assign leaders before activation. |
+| 07 • The Library of Secrets | My Bookshelf, Literary Vault, Grand Library and Literary Grimoire | Society restyle and staff catalog editing developed; verify book updates, privacy and reading records. |
+| 08 • The Society Within | Society Dossier, Bestie Keepsake, Bestie Registry and Hall of Distinction | Registry and recognition design approved. Profile editing, keepsake and recognition workflows need final verification. |
+| 09 • The Council Chambers | High Council, permissions, publishing tools and archives | Role Desk and native Council tools developed; custom roles in a single horizontal strip. Check staff permissions, membership tools, and remaining legacy embedded workspaces. |
+| 10 • Whispers of the Society | Society Notices, integrations and The Book of Dates | Notices and existing calendar link available; retain scheduled events through December 2027. Verify calendar integration, account providers and notification delivery. |
+| 11 • Magic in Your Pocket | Installable mobile app, mobile layouts and push notifications | Installable web-app foundation; device and notification testing remain. |
+| 12 • The Final Enchantment | Testing, security, data verification, tutorials and launch | Pending final acceptance testing, security checks, account/data verification, HQ guide and launch approval. |
+
+## Cross-chapter: Everglows & the Gilded Vault
+
+The currency and store workflows are part of the makeover, with earned Everglows, inventory, monthly purchasing rules, physical redemption, domestic shipping and HQ approval. Verify balance, awards, inventory limits, privacy of shipping details, and rejection/refund handling before launch. Everglows remain separate from Crown competition scoring.
+
+## January Monthly Crown
+
+- The Rootbound Royals
+- The Bloodmarked Belles
+- The Oathbound Oracles
+- Leadership: Oathkeepers (one required to activate a team season; second optional). Keep the season upcoming until HQ assigns at least one to each team.
+- Crown Society: rules and FAQs available to every approved Bestie, including those not yet assigned.
+- Reading logs: one completed or eligible partial log per book per month.
+- Score: reading pages plus approved bonus points (published book reviews and game placements); weekly standings, not live rival scores.
+- Official gifting, inactivity and withdrawal policy is explained in the Crown Society; HQ handles enforcement.
+
+Database checkpoint: after the previous Council migration, apply `supabase/proposed/20270104_crown_society.sql` using Supabase SQL Editor. It preserves existing season/team records when possible and deliberately skips unfamiliar January team names instead of deleting them. Review the returned lineup and leader counts. Branch implementation is not proof that a live migration or deployment has occurred.
