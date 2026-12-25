@@ -440,27 +440,25 @@
                     Locker</a><a href="library.html">Grand Library</a><a class="active" href="shelves.html">My
                     Bookshelves</a></nav>
         </header>
-        <section class="hero"><span class="eyebrow">✦ CAMPUS LIBRARY ✦</span>
-            <h1>MY BOOKSHELVES</h1>
-            <div class="script">Every Book Has Its Era ♡</div>
+        <section class="hero"><span class="eyebrow">✦ MY BOOKSHELF ✦</span>
+            <h1>Literary Vault</h1>
+            <div class="script">Your personal collection.</div>
             <p>Your TBR, your current obsessions, your five-star favorites, and the books you just couldn't finish.</p>
         </section>
         <main class="wrap">
             <div class="notice">💗 <strong>YOUR PERSONAL LIBRARY:</strong> These shelves are private to your account and
                 saved in Supabase. Finishing a book here does <em>not</em> automatically submit pages to Monthly Crown.
             </div>
-            <div class="links"><a class="btn secondary" href="library.html">📚 Browse the Catalog</a><a
-                    class="btn light" href="monthly-crown.html">👑 Monthly Crown HQ</a><a class="btn light"
-                    href="index.html">💌 My Locker</a></div>
+            <div class="links"><a class="btn light" href="society-bookshelf.html">← My Bookshelf</a><a class="btn secondary" href="library.html">Grand Library</a><a class="btn light" href="journal.html">My Literary Grimoire</a></div>
             <div class="stats">
-                <div class="stat"><strong id="countWant">0</strong><span>WANT TO READ</span></div>
-                <div class="stat"><strong id="countCurrent">0</strong><span>CURRENTLY READING</span></div>
-                <div class="stat"><strong id="countDone">0</strong><span>COMPLETED</span></div>
-                <div class="stat"><strong id="countDnf">0</strong><span>DNF</span></div>
+                <div class="stat"><strong id="countWant">0</strong><span>THE UNWRITTEN</span></div>
+                <div class="stat"><strong id="countCurrent">0</strong><span>UNDER THE SPELL</span></div>
+                <div class="stat"><strong id="countDone">0</strong><span>SPELLBOUND</span></div>
+                <div class="stat"><strong id="countDnf">0</strong><span>THE FORSAKEN</span></div>
             </div>
             <section class="panel" id="addPanel">
-                <h2>💌 Add a Book to My Shelves</h2>
-                <p>Pick a title from the shared campus catalog. Missing one? Add it to the catalog first.</p>
+                <h2>✦ Add a book to your Vault</h2>
+                <p>Pick a title from the Grand Library. Missing one? Add it to the catalog first.</p>
                 <form id="addShelfForm">
                     <div class="form-grid"><label class="field"><span>Find a Book</span><input id="bookSearch"
                                 type="search" maxlength="150" placeholder="Search by title or author..."></label><label
@@ -480,12 +478,9 @@
                 </form>
             </section>
             <section class="panel">
-                <h2>🎀 My Reading Collection</h2>
+                <h2>My Reading Collection</h2>
                 <div class="tabs" id="shelfTabs"><button type="button" class="tab active" data-filter="all">✨ All
-                        Books</button><button type="button" class="tab" data-filter="want_to_read">💌 Want to
-                        Read</button><button type="button" class="tab" data-filter="currently_reading">📖 Currently
-                        Reading</button><button type="button" class="tab" data-filter="completed">💅
-                        Completed</button><button type="button" class="tab" data-filter="dnf">The Forsaken</button></div>
+                        Books</button><button type="button" class="tab" data-filter="want_to_read">☾ The Unwritten</button><button type="button" class="tab" data-filter="currently_reading">✦ Under the Spell</button><button type="button" class="tab" data-filter="completed">♛ Spellbound</button><button type="button" class="tab" data-filter="dnf">The Forsaken</button></div>
                 <p id="shelfMessage" class="status" role="status" aria-live="polite">Loading your collection...</p>
                 <div id="shelfGrid" class="grid"></div>
             </section>
@@ -512,7 +507,7 @@
             async function loadShelves() { msg('shelfMessage', 'Loading your shelves...'); const { data, error } = await client.from('library_shelves').select('id,book_id,shelf_status,pages_read,started_on,completed_on,created_at,library_books(id,title,author,cover_url,page_count,genre)').eq('user_id', userId).order('created_at', { ascending: false }); if (error) { msg('shelfMessage', 'Unable to load shelves: ' + error.message, true); return; } rows = data || []; render(); }
             function render() { for (const [id, status] of [['countWant', 'want_to_read'], ['countCurrent', 'currently_reading'], ['countDone', 'completed'], ['countDnf', 'dnf']]) $(id).textContent = rows.filter(r => r.shelf_status === status).length; const list = rows.filter(r => filter === 'all' || r.shelf_status === filter); $('shelfGrid').replaceChildren(); msg('shelfMessage', list.length ? `${list.length} book${list.length === 1 ? '' : 's'} on this shelf. Save edits on each book to keep your progress.` : 'Nothing on this shelf yet, Bestie! Find your next read in the catalog.'); list.forEach(r => $('shelfGrid').append(renderBook(r))); }
             function renderBook(r) {
-                const b = r.library_books || { title: 'Unavailable book', author: 'Unknown author' }; const root = node('article', undefined, 'book'); const top = node('div', undefined, 'book-top'); top.append(cover(b)); const info = node('div'); info.style.minWidth = '0'; info.append(node('h3', b.title), node('p', 'by ' + b.author)); if (b.genre) info.append(node('span', b.genre, 'pill')); if (b.page_count) info.append(node('p', b.page_count + ' total pages', 'muted')); top.append(info); root.append(top); const body = node('div', undefined, 'book-body'); const form = node('form'); const status = node('select'); for (const [value, label] of Object.entries(statuses)) status.add(new Option(label, value)); status.value = r.shelf_status; const pages = node('input'); pages.type = 'number'; pages.min = '0'; pages.step = '1'; pages.max = b.page_count || '100000'; pages.value = r.pages_read ?? 0; const started = node('input'); started.type = 'date'; started.value = r.started_on || ''; const finished = node('input'); finished.type = 'date'; finished.value = r.completed_on || ''; form.append(field('Reading Shelf', status), field('Pages Read', pages)); if (b.page_count) { const bar = node('div', undefined, 'progress'); const fill = node('div'); fill.style.width = Math.min(100, Math.round(100 * (r.pages_read || 0) / b.page_count)) + '%'; bar.append(fill); form.append(bar, node('p', Math.min(100, Math.round(100 * (r.pages_read || 0) / b.page_count)) + '% complete', 'muted')); } const dates = node('div', undefined, 'form-grid'); dates.append(field('Date Started', started), field('Date Finished', finished)); form.append(dates); const controls = node('div', undefined, 'links'); const save = node('button', '💗 Save Changes', 'btn secondary'); save.type = 'submit'; const remove = node('button', 'Remove Book', 'btn danger'); remove.type = 'button'; const feedback = node('p', '', 'status'); feedback.setAttribute('role', 'status'); controls.append(save, remove); form.append(controls, feedback); body.append(form); root.append(body);
+                const b = r.library_books || { title: 'Unavailable book', author: 'Unknown author' }; const root = node('article', undefined, 'book'); root.dataset.shelf=r.shelf_status; const top = node('div', undefined, 'book-top'); top.append(cover(b)); const info = node('div'); info.style.minWidth = '0'; info.append(node('h3', b.title), node('p', 'by ' + b.author)); if (b.genre) info.append(node('span', b.genre, 'pill')); if (b.page_count) info.append(node('p', b.page_count + ' total pages', 'muted')); top.append(info); root.append(top); const body = node('div', undefined, 'book-body'); const form = node('form'); const status = node('select'); for (const [value, label] of Object.entries(statuses)) status.add(new Option(label, value)); status.value = r.shelf_status; const pages = node('input'); pages.type = 'number'; pages.min = '0'; pages.step = '1'; pages.max = b.page_count || '100000'; pages.value = r.pages_read ?? 0; const started = node('input'); started.type = 'date'; started.value = r.started_on || ''; const finished = node('input'); finished.type = 'date'; finished.value = r.completed_on || ''; form.append(field('Reading Shelf', status), field('Pages Read', pages)); if (b.page_count) { const bar = node('div', undefined, 'progress'); const fill = node('div'); fill.style.width = Math.min(100, Math.round(100 * (r.pages_read || 0) / b.page_count)) + '%'; bar.append(fill); form.append(bar, node('p', Math.min(100, Math.round(100 * (r.pages_read || 0) / b.page_count)) + '% complete', 'muted')); } const dates = node('div', undefined, 'form-grid'); dates.append(field('Date Started', started), field('Date Finished', finished)); form.append(dates); const controls = node('div', undefined, 'links'); const save = node('button', '💗 Save Changes', 'btn secondary'); save.type = 'submit'; const remove = node('button', 'Remove Book', 'btn danger'); remove.type = 'button'; const feedback = node('p', '', 'status'); feedback.setAttribute('role', 'status'); controls.append(save, remove); form.append(controls, feedback); body.append(form); root.append(body);
                 form.addEventListener('submit', async e => { e.preventDefault(); const value = Number(pages.value); if (!Number.isSafeInteger(value) || value < 0 || (b.page_count && value > b.page_count)) { feedback.textContent = 'Enter a valid page count no greater than the book total.'; return; } if (started.value && finished.value && finished.value < started.value) { feedback.textContent = 'Finish date cannot be before start date.'; return; } save.disabled = true; feedback.textContent = 'Saving...'; const payload = { shelf_status: status.value, pages_read: value, started_on: started.value || null, completed_on: finished.value || null, updated_at: new Date().toISOString() }; const { error } = await client.from('library_shelves').update(payload).eq('id', r.id).eq('user_id', userId); if (error) { feedback.textContent = 'Save failed: ' + error.message; save.disabled = false; return; } await loadShelves(); });
                 remove.addEventListener('click', async () => { if (!confirm('Remove this book from your personal shelves?')) return; remove.disabled = true; const { error } = await client.from('library_shelves').delete().eq('id', r.id).eq('user_id', userId); if (error) { feedback.textContent = 'Could not remove book: ' + error.message; remove.disabled = false; return; } await loadShelves(); }); return root;
             }
