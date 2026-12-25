@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campus Announcements | The Bestie Society</title>
+  <title>Society Bulletin | The Bestie Society</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -184,24 +184,29 @@
 
   <main id="campusContent" class="page" hidden>
     <nav class="top-nav">
-      <a href="housing.html">← CAMPUS HOUSING</a>
-      <a href="index.html">MY BESTIE LOCKER 🎀</a>
+      <a href="index.html">← Society Hall</a>
+      <a href="society-dossier.html">Society Dossier</a>
     </nav>
 
     <header class="hero">
       <div class="eyebrow">
         THE BESTIE SOCIETY · CAMPUS NEWS
       </div>
-      <h1>📣 The Campus Bulletin</h1>
+      <h1>✦ The Society Bulletin</h1>
       <p>
-        Sweet little updates, important announcements,
-        and all the latest dorm news.
+        Community announcements, official notices and updates.
       </p>
     </header>
 
     <section id="staffPanel" class="panel" hidden>
-      <h2>Publish an Announcement 💌</h2>
-      <p>Campus staff publishing desk.</p>
+      <h2>✦ Staff Publishing Desk</h2>
+      <form id="officialAnnouncementForm">
+        <div class="field"><label for="officialTitle">Announcement title</label><input id="officialTitle" maxlength="150" required></div>
+        <div class="field"><label for="officialMessage">Announcement</label><textarea id="officialMessage" maxlength="2000" required></textarea></div>
+        <button class="primary-button" type="submit">Publish Society Notice</button>
+      </form>
+      <p>Official notices notify all approved Besties. To schedule a notice, use the <a href="high-council.html">High Council</a> Communications workspace.</p>
+      <details class="bulletin-legacy-editor"><summary>Publish a legacy housing announcement</summary>
 
       <form id="announcementForm">
         <div class="field">
@@ -235,16 +240,19 @@
           PUBLISH ANNOUNCEMENT 📣
         </button>
       </form>
+      </details>
+      <p id="bulletinStaffStatus" class="status" role="status" aria-live="polite"></p>
+      <div class="bulletin-filters"><div class="field"><label for="bulletinSearch">Find an old post</label><input id="bulletinSearch" type="search" placeholder="Search title or message…"></div><div class="field"><label for="bulletinFilter">Official notice status</label><select id="bulletinFilter"><option value="all">All statuses</option><option value="published">Published</option><option value="draft">Drafts</option><option value="scheduled">Scheduled</option><option value="archived">Archived</option></select></div></div>
     </section>
 
     <section aria-labelledby="campusBuzzHeading">
-      <h2 id="campusBuzzHeading">💌 Campus Buzz · Official Notices</h2>
+      <h2 id="campusBuzzHeading">Official Society Notices</h2>
       <p id="campusBuzzStatus" class="status" role="status">Loading official campus notices...</p>
       <div id="campusBuzzFeed"></div>
     </section>
 
     <section>
-      <h2>Latest Campus News ✨</h2>
+      <h2>Legacy Housing Announcements</h2>
       <p id="announcementStatus" class="status">
         Loading announcements...
       </p>
@@ -257,442 +265,99 @@
   <script src="js/campus-guard.js"></script>
 
   <script>
-    (async function () {
-      const guard = window.BB_CAMPUS_GUARD;
-      const gate = document.getElementById("campusGate");
-      const gateMessage =
-        document.getElementById("campusGateMessage");
-      const content = document.getElementById("campusContent");
-      const staffPanel = document.getElementById("staffPanel");
-      const form = document.getElementById("announcementForm");
-      const scope = document.getElementById("announcementScope");
-      const feed = document.getElementById("announcementFeed");
-      const status =
-        document.getElementById("announcementStatus");
-      const publishButton =
-        document.getElementById("publishButton");
-
-      function deny(message) {
-        content.hidden = true;
-        content.style.display = "none";
-        gate.hidden = false;
-        gate.style.display = "block";
-        gateMessage.textContent = message;
-      }
-
-      if (!guard) {
-        deny("Campus authentication is unavailable.");
-        return;
-      }
-
-      let result;
-
-      try {
-        result = await guard.protectPage({
-          level: "approved",
-          gateId: "campusGate",
-          contentId: "campusContent",
-          messageId: "campusGateMessage"
-        });
-      } catch (error) {
-        console.error(error);
-        deny("Unable to verify campus membership.");
-        return;
-      }
-
-      if (!result?.user) return;
-
-      const client = result.client || guard.getClient();
-
-      const { data: isStaff, error: staffError } =
-        await client.rpc("is_campus_staff");
-
-      if (staffError) {
-        console.error("Staff check failed:", staffError);
-      }
-
-      gate.hidden = true;
-      gate.style.display = "none";
-      content.hidden = false;
-      content.style.display = "block";
-
-      const dormNames = new Map();
-
-      // Load dorm names for announcement labels.
-      const { data: dorms, error: dormError } = await client
-        .from("housing_dorm_settings")
-        .select("id, team_id");
-
-      if (dormError) {
-        console.error("Dorm loading error:", dormError);
-      }
-
-      const teamIds = [...new Set(
-        (dorms || []).map(dorm => dorm.team_id)
-      )];
-
-      const teamNames = new Map();
-
-      if (teamIds.length) {
-        const { data: teams, error: teamsError } = await client
-          .from("crown_teams")
-          .select("id, name, emoji")
-          .in("id", teamIds);
-
-        if (teamsError) {
-          console.error("Team loading error:", teamsError);
-        }
-
-        for (const team of teams || []) {
-          teamNames.set(
-            team.id,
-            `${team.emoji || "🏡"} ${team.name}`
-          );
-        }
-      }
-
-      for (const dorm of dorms || []) {
-        dormNames.set(
-          dorm.id,
-          teamNames.get(dorm.team_id) || "Dorm Announcement"
-        );
-      }
-
-      if (isStaff === true) {
-        staffPanel.hidden = false;
-
-        scope.replaceChildren();
-
-        const campusOption = document.createElement("option");
-        campusOption.value = "campus";
-        campusOption.textContent = "🎓 Entire Campus";
-        scope.appendChild(campusOption);
-
-        for (const dorm of dorms || []) {
-          const option = document.createElement("option");
-          option.value = dorm.id;
-          option.textContent = dormNames.get(dorm.id);
-          scope.appendChild(option);
-        }
-      }
-
-      // Phase 8.4E: Official Campus Buzz is distinct from housing/dorm notices.
-      // Fetch only published, non-archived announcements, even for staff.
-      // Campus Mail is managed separately and is never modified here.
-      async function loadCampusBuzz() {
-        const buzzFeed = document.getElementById("campusBuzzFeed");
-        const buzzStatus = document.getElementById("campusBuzzStatus");
-        const { data, error } = await client
-          .from("campus_announcements")
-          .select("id, title, message, published_at")
-          .eq("publication_status", "published")
-          .not("published_at", "is", null)
-          .lte("published_at", new Date().toISOString())
-          .order("published_at", { ascending: false })
-          .limit(100);
-
-        buzzFeed.replaceChildren();
-        if (error) {
-          console.error("Campus Buzz loading error:", error);
-          buzzStatus.textContent = "Unable to load official Campus Buzz notices.";
-          return;
-        }
-        const items = data || [];
-        buzzStatus.textContent = items.length
-          ? `${items.length} official campus notice(s)`
-          : "No official Campus Buzz notices yet. Check back soon! 💗";
-        for (const item of items) {
-          const card = document.createElement("article");
-          card.className = "announcement";
-          const tag = document.createElement("div");
-          tag.className = "announcement-tag";
-          tag.textContent = "📬 OFFICIAL CAMPUS BUZZ";
-          const title = document.createElement("h3");
-          title.textContent = item.title;
-          const meta = document.createElement("div");
-          meta.className = "announcement-meta";
-          meta.textContent = item.published_at
-            ? new Date(item.published_at).toLocaleString()
-            : "";
-          const body = document.createElement("div");
-          body.className = "announcement-content";
-          body.textContent = item.message;
-          card.append(tag, title, meta, body);
-          buzzFeed.appendChild(card);
-        }
-      }
-
-      async function loadAnnouncements() {
-        const { data: announcements, error } = await client
-          .from("housing_announcements")
-          .select(
-            "id, dorm_id, title, content, is_pinned, " +
-            "is_published, published_at, expires_at"
-          )
-          
-        .order("is_pinned", { ascending: false })
-        .order("published_at", { ascending: false })
-        .limit(100);
-
-
-        if (error) {
-          console.error("Announcements error:", error);
-          status.textContent = "Unable to load announcements.";
-          return;
-        }
-
-        feed.replaceChildren();
-
-        const now = new Date();
-
-        
-        const visible = (announcements || []).filter(item => {
-        if (isStaff === true) return true;
-
-        return (
-            item.is_published === true &&
-            item.published_at &&
-            new Date(item.published_at) <= now &&
-            (!item.expires_at || new Date(item.expires_at) > now)
-        );
-        });
-
-
-        if (!visible.length) {
-          status.textContent =
-            "No announcements yet. Check back soon! 💗";
-          return;
-        }
-
-        status.textContent =
-          `${visible.length} announcement(s)`;
-
-        for (const item of visible) {
-          const card = document.createElement("article");
-          card.className = "announcement";
-
-          const tag = document.createElement("div");
-          tag.className = "announcement-tag";
-          tag.textContent = item.dorm_id
-            ? dormNames.get(item.dorm_id) || "🏡 Dorm News"
-            : "🎓 Campus-Wide";
-            
-        if (isStaff === true && !item.is_published) {
-        tag.textContent += " · 🗂️ UNPUBLISHED";
-        }
-
-
-          const title = document.createElement("h3");
-          title.textContent =
-            `${item.is_pinned ? "📌 " : ""}${item.title}`;
-
-          const meta = document.createElement("div");
-          meta.className = "announcement-meta";
-          meta.textContent = item.published_at
-            ? new Date(item.published_at).toLocaleString()
-            : "";
-
-          const body = document.createElement("div");
-          body.className = "announcement-content";
-          body.textContent = item.content;
-
-          
-card.append(tag, title, meta, body);
-
-if (isStaff === true) {
-  const actions = document.createElement("div");
-  actions.className = "announcement-actions";
-
-  function createAction(label, handler) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "announcement-action";
-    button.textContent = label;
-
-    button.addEventListener("click", async () => {
-      const buttons = actions.querySelectorAll("button");
-      buttons.forEach(btn => btn.disabled = true);
-
-      try {
-        await handler();
-      } finally {
-        buttons.forEach(btn => btn.disabled = false);
-      }
-    });
-
-    actions.appendChild(button);
-  }
-
-  // ✏️ Edit announcement
-  createAction("✏️ Edit", async () => {
-    const newTitle = prompt("Edit announcement title:", item.title);
-    if (newTitle === null) return;
-
-    const cleanTitle = newTitle.trim();
-    if (!cleanTitle || cleanTitle.length > 200) {
-      alert("Title must contain 1–200 characters.");
-      return;
+  (async()=>{
+    "use strict";
+    const $=id=>document.getElementById(id),guard=window.BB_CAMPUS_GUARD;
+    const result=await guard.protectPage({level:"approved",gateId:"campusGate",contentId:"campusContent",messageId:"campusGateMessage"});
+    if(!result?.allowed||!result?.user)return;
+    const client=result.client||guard.getClient();
+    const permission=await client.rpc("society_communications_allowed");
+    const isStaff=!permission.error&&permission.data===true;
+    const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+    const status=(text)=>{$("bulletinStaffStatus").textContent=text};
+    async function rpc(name,args){const r=await client.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data}
+    const dormNames=new Map();let official=[],housing=[],officialLimit=25,housingLimit=25,working=false;
+    if(isStaff){
+      $("staffPanel").hidden=false;
+      $("announcementScope").replaceChildren(new Option("Entire Society (legacy)","campus"));
     }
-
-    const newContent = prompt(
-      "Edit announcement content:",
-      item.content
-    );
-
-    if (newContent === null) return;
-
-    const cleanContent = newContent.trim();
-    if (!cleanContent || cleanContent.length > 5000) {
-      alert("Content must contain 1–5000 characters.");
-      return;
+    const dorms=await client.from("housing_dorm_settings").select("id,team_id");
+    const teamIds=[...new Set((dorms.data||[]).map(d=>d.team_id).filter(Boolean))];
+    const teams=teamIds.length?await client.from("crown_teams").select("id,name,emoji").in("id",teamIds):{data:[]};
+    const names=new Map((teams.data||[]).map(t=>[t.id,(t.emoji||"")+" "+t.name]));
+    for(const d of dorms.data||[]){const name=names.get(d.team_id)||"Dorm announcement";dormNames.set(d.id,name);if(isStaff)$("announcementScope").add(new Option(name,d.id))}
+    function matches(item,content){if(!isStaff)return true;const term=$("bulletinSearch").value.trim().toLowerCase();return !term||(item.title+" "+content).toLowerCase().includes(term)}
+    function action(root,label,fn,warning=false){
+      const b=el("button",label,"announcement-action"+(warning?" bulletin-danger":""));b.type="button";b.onclick=()=>run(fn);root.append(b);
     }
-
-    const { error } = await client
-      .from("housing_announcements")
-      .update({
-        title: cleanTitle,
-        content: cleanContent
-      })
-      .eq("id", item.id);
-
-    if (error) {
-      console.error("Announcement edit error:", error);
-      alert("Couldn't update this announcement.");
-      return;
+    function card(item,message,label,stamp){
+      const c=el("article",undefined,"announcement");
+      c.append(el("div",label,"announcement-tag"),el("h3",(item.is_pinned?"📌 ":"")+item.title),el("div",stamp?new Date(stamp).toLocaleString():"","announcement-meta"),el("div",message,"announcement-content"));
+      return c;
     }
-
-    await loadAnnouncements();
-  });
-
-  // 📌 Pin or unpin
-  createAction(
-    item.is_pinned ? "📌 Unpin" : "📌 Pin",
-    async () => {
-      const { error } = await client
-        .from("housing_announcements")
-        .update({ is_pinned: !item.is_pinned })
-        .eq("id", item.id);
-
-      if (error) {
-        console.error("Announcement pin error:", error);
-        alert("Couldn't update the pin.");
-        return;
+    function editDialog(item,isOfficial){
+      // A dedicated edit dialog supports long multiline posts, not one-line prompts.
+      const d=el("dialog",undefined,"bb-dialog bulletin-edit-dialog"),form=el("form"),title=el("input"),body=el("textarea");
+      title.required=true;title.maxLength=isOfficial?150:200;title.value=item.title;body.required=true;body.maxLength=isOfficial?2000:5000;body.value=isOfficial?item.message:item.content;body.rows=7;
+      const a=el("label","Title","field");a.append(title);const b=el("label","Message","field");b.append(body);
+      const save=el("button","Save changes","primary-button"),close=el("button","Cancel","announcement-action");save.type="submit";close.type="button";const feedback=el("p","","status");feedback.setAttribute("role","status");
+      form.append(a,b,save,close,feedback);d.append(el("h2","Edit announcement"),form);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});close.onclick=()=>d.close();d.showModal();
+      form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{if(isOfficial)await rpc("society_bulletin_edit",{p_id:item.id,p_title:title.value.trim(),p_message:body.value.trim()});else await rpc("society_housing_bulletin_write",{p_action:"edit",p_id:item.id,p_title:title.value.trim(),p_content:body.value.trim()});d.close();await refresh();status("Announcement updated. Previously delivered notices are unchanged.")}catch(e){feedback.textContent=e.message;save.disabled=false}};
+    }
+    function render(){
+      const officialFeed=$("campusBuzzFeed"),housingFeed=$("announcementFeed");officialFeed.replaceChildren();housingFeed.replaceChildren();
+      const selected=isStaff?$("bulletinFilter").value:"published";
+      const visible=official.filter(i=>(selected==="all"||i.publication_status===selected)&&matches(i,i.message));
+      $("campusBuzzStatus").textContent=visible.length?visible.length+" official notice(s)":"No matching Society notices.";
+      for(const item of visible.slice(0,officialLimit)){
+        const c=card(item,item.message,"OFFICIAL NOTICE"+(isStaff?" · "+item.publication_status.toUpperCase():""),item.published_at||item.created_at);
+        if(isStaff){const actions=el("div",undefined,"announcement-actions");action(actions,"Edit",async()=>editDialog(item,true));action(actions,"Delete",async()=>{if(!confirm('Remove "'+item.title+'" from the Society Bulletin? Already delivered notices will stay.'))return;await rpc("society_bulletin_delete",{p_id:item.id});await refresh();status("Announcement removed.")},true);c.append(actions)}
+        officialFeed.append(c);
       }
-
-      await loadAnnouncements();
-    }
-  );
-
-  
-if (!item.is_published) {
-  createAction("📣 Republish", async () => {
-    const { error } = await client
-      .from("housing_announcements")
-      .update({
-        is_published: true,
-        published_at: new Date().toISOString()
-      })
-      .eq("id", item.id);
-
-    if (error) {
-      console.error("Announcement republish error:", error);
-      alert("Couldn't republish this announcement.");
-      return;
-    }
-
-    await loadAnnouncements();
-  });
-}
-
-  // 🗂️ Unpublish without deleting
-  createAction("🗂️ Unpublish", async () => {
-    if (!confirm(
-      "Unpublish this announcement? Residents will no longer see it."
-    )) return;
-
-    const { error } = await client
-      .from("housing_announcements")
-      .update({ is_published: false })
-      .eq("id", item.id);
-
-    if (error) {
-      console.error("Announcement unpublish error:", error);
-      alert("Couldn't unpublish this announcement.");
-      return;
-    }
-
-    await loadAnnouncements();
-  });
-
-  card.appendChild(actions);
-}
-
-
-        feed.appendChild(card);
+      if(visible.length>officialLimit){const b=el("button","Load more notices","announcement-action");b.onclick=()=>{officialLimit+=25;render()};officialFeed.append(b)}
+      const legacy=housing.filter(i=>matches(i,i.content));
+      $("announcementStatus").textContent=legacy.length?legacy.length+" legacy announcement(s)":"No matching legacy announcements.";
+      for(const item of legacy.slice(0,housingLimit)){
+        const c=card(item,item.content,(item.dorm_id?dormNames.get(item.dorm_id)||"Dorm news":"Society-wide legacy")+(isStaff&&!item.is_published?" · UNPUBLISHED":""),item.published_at);
+        if(isStaff){
+          const actions=el("div",undefined,"announcement-actions");
+          action(actions,"Edit",async()=>editDialog(item,false));
+          action(actions,item.is_pinned?"Unpin":"Pin",async()=>{await rpc("society_housing_bulletin_write",{p_action:"pin",p_id:item.id,p_pinned:!item.is_pinned});await refresh()});
+          action(actions,item.is_published?"Unpublish":"Republish",async()=>{await rpc("society_housing_bulletin_write",{p_action:item.is_published?"unpublish":"publish",p_id:item.id});await refresh()});
+          action(actions,"Delete",async()=>{if(!confirm('Remove "'+item.title+'" from the bulletin?'))return;await rpc("society_housing_bulletin_write",{p_action:"delete",p_id:item.id});await refresh();status("Legacy announcement removed.")},true);
+          c.append(actions);
+        }
+        housingFeed.append(c);
       }
-
-      // Close loadAnnouncements() properly.
-      }
-
-      // Load both independent announcement feeds.
-      await Promise.all([loadCampusBuzz(), loadAnnouncements()]);
-
-      if (isStaff === true) {
-        form.addEventListener("submit", async event => {
-          event.preventDefault();
-
-          const title =
-            document.getElementById("announcementTitle")
-              .value.trim();
-
-          const text =
-            document.getElementById("announcementContent")
-              .value.trim();
-
-          const destination = scope.value;
-
-          if (!title || !text || !destination) return;
-
-          publishButton.disabled = true;
-
-          const { error } = await client
-            .from("housing_announcements")
-            .insert({
-              dorm_id: destination === "campus"
-                ? null
-                : destination,
-              author_id: result.user.id,
-              title,
-              content: text,
-              is_published: true,
-              is_pinned:
-                document.getElementById("announcementPinned")
-                  .checked,
-              published_at: new Date().toISOString()
-            });
-
-          publishButton.disabled = false;
-
-          if (error) {
-            console.error("Publishing error:", error);
-            alert("Couldn't publish the announcement.");
-            return;
-          }
-
-          form.reset();
-          await loadAnnouncements();
-        });
-      }
-
-    })().catch(error => {
-      console.error("Campus announcements error:", error);
-
-      document.getElementById("campusGateMessage").textContent =
-        "Something went wrong loading announcements.";
-
-      document.getElementById("campusGate").style.display = "block";
-    });
+      if(legacy.length>housingLimit){const b=el("button","Load more legacy announcements","announcement-action");b.onclick=()=>{housingLimit+=25;render()};housingFeed.append(b)}
+    }
+    async function fetchRows(makeQuery){
+      const out=[];for(let start=0;;start+=200){const r=await makeQuery().range(start,start+199);if(r.error)throw Error(r.error.message);out.push(...(r.data||[]));if(!isStaff||(r.data||[]).length<200)return out}
+    }
+    async function refresh(){
+      const now=new Date().toISOString();
+      const results=await Promise.allSettled([
+        fetchRows(()=>{let q=client.from("campus_announcements").select("id,title,message,publication_status,published_at,created_at").is("society_deleted_at",null);if(!isStaff)q=q.eq("publication_status","published").not("published_at","is",null).lte("published_at",now);return q.order("created_at",{ascending:false}).order("id")}),
+        fetchRows(()=>{let q=client.from("housing_announcements").select("id,dorm_id,title,content,is_pinned,is_published,published_at,expires_at").is("society_deleted_at",null);if(!isStaff)q=q.eq("is_published",true).not("published_at","is",null).lte("published_at",now);return q.order("is_pinned",{ascending:false}).order("published_at",{ascending:false}).order("id")})
+      ]);
+      official=results[0].status==="fulfilled"?results[0].value:[];
+      housing=results[1].status==="fulfilled"?results[1].value.filter(i=>isStaff||!i.expires_at||Date.parse(i.expires_at)>Date.now()):[];
+      render();
+      if(results[0].status==="rejected")$("campusBuzzStatus").textContent="Unable to open official notices: "+results[0].reason.message;
+      if(results[1].status==="rejected")$("announcementStatus").textContent="Unable to open legacy announcements: "+results[1].reason.message;
+    }
+    async function run(fn){
+      if(working)return;working=true;try{await fn()}catch(e){status("Unable to save: "+e.message);alert(e.message)}finally{working=false}
+    }
+    if(isStaff){
+      $("bulletinSearch").oninput=()=>{officialLimit=25;housingLimit=25;render()};$("bulletinFilter").onchange=()=>{officialLimit=25;render()};
+      $("officialAnnouncementForm").onsubmit=e=>{e.preventDefault();run(async()=>{if(!confirm("Publish this announcement and notify every approved Bestie?"))return;const form=e.target,submit=form.querySelector("button");submit.disabled=true;try{await rpc("send_campus_announcement",{p_title:$("officialTitle").value.trim(),p_message:$("officialMessage").value.trim()});form.reset();await refresh();status("Published! Society Notices have been sent.")}finally{submit.disabled=false}})};
+      $("announcementForm").onsubmit=e=>{e.preventDefault();run(async()=>{const form=e.target,submit=$("publishButton");submit.disabled=true;try{await rpc("society_housing_bulletin_write",{p_action:"create",p_title:$("announcementTitle").value.trim(),p_content:$("announcementContent").value.trim(),p_dorm:$("announcementScope").value==="campus"?null:$("announcementScope").value,p_pinned:$("announcementPinned").checked});form.reset();await refresh();status("Legacy announcement published.")}finally{submit.disabled=false}})};
+    }
+    await refresh();
+  })().catch(e=>{console.error(e);const target=document.getElementById("campusGateMessage");if(target)target.textContent="Unable to open the Bulletin: "+e.message;});
   </script>
 <script src="js/society.js"></script>
 </body>
 </html>
+

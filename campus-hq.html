@@ -1426,7 +1426,7 @@
             <h2 class="section-heading">📬 Campus Communications Studio</h2>
             <p class="section-description">The Dean's publishing desk for campus-wide announcements. Draft, schedule, publish, edit and archive using your existing Society Bulletin and Society Notices system.</p>
             <p class="notice" id="commsGate" role="status" aria-live="polite">Checking administrator access...</p>
-            <div id="commsWorkspace" hidden>
+            <div id="commsWorkspace" hidden><div class="links"><a class="btn light" href="announcements.html" target="_blank" rel="noopener">Open Society Bulletin →</a></div>
               <div class="stats">
                 <div class="stat"><strong id="commsDraftCount">—</strong><span>DRAFTS</span></div>
                 <div class="stat"><strong id="commsScheduledCount">—</strong><span>SCHEDULED</span></div>
@@ -2687,17 +2687,17 @@
     }
     function edit(id) {
       const record = records.find(r => r.id === id);
-      if (!record || record.publication_status === 'archived') return;
+      if (!record) return;
       $('commsEditingId').value = record.id;
       $('commsTitle').value = record.title;
       $('commsMessage').value = record.message;
       $('commsSchedule').value = dateValue(record.scheduled_for);
       $('commsEditorMode').textContent = 'Editing ' + record.publication_status + ' announcement · ' + record.title;
       $('commsSaveDraft').hidden = true;
-      $('commsScheduleBtn').hidden = record.publication_status === 'published';
-      $('commsPublishBtn').hidden = record.publication_status === 'published';
+      $('commsScheduleBtn').hidden = ['published','archived'].includes(record.publication_status);
+      $('commsPublishBtn').hidden = ['published','archived'].includes(record.publication_status);
       $('commsSaveEdit').hidden = false;
-      $('commsScheduleField').hidden = record.publication_status === 'published';
+      $('commsScheduleField').hidden = ['published','archived'].includes(record.publication_status);
       say('commsFeedback',record.publication_status === 'published' ? 'Changes update Society Bulletin only; previously delivered mail stays unchanged.' : 'Changes are not saved until you choose an action.');
       document.getElementById('section-communications').scrollIntoView({behavior:'smooth',block:'start'});
     }
@@ -2718,11 +2718,11 @@
         meta.textContent = 'Created ' + fmt(r.created_at) + (r.scheduled_for && r.publication_status === 'scheduled' ? ' · Scheduled ' + fmt(r.scheduled_for) : '') + (r.published_at ? ' · Published ' + fmt(r.published_at) : '') + (r.archived_at ? ' · Archived ' + fmt(r.archived_at) : '');
         const actions = document.createElement('div'); actions.className = 'actions';
         function add(label, action, cls='btn light') { const b = document.createElement('button'); b.type='button'; b.className=cls; b.textContent=label; b.addEventListener('click',action); actions.append(b); }
-        if (r.publication_status !== 'archived') add('✏️ Edit', () => edit(r.id));
+        add('✏️ Edit', () => edit(r.id));
         if (r.publication_status === 'scheduled') add('↩️ Return to Draft', () => act('unschedule',r.id));
         if (r.publication_status === 'draft' || r.publication_status === 'scheduled') add('📣 Publish Now', () => act('publish',r.id),'btn secondary');
         if (r.publication_status !== 'archived') add('📦 Archive', () => act('archive',r.id),'btn danger');
-        else add('Delete archived',()=>act('delete',r.id),'btn danger');
+        add('Delete',()=>act('delete',r.id),'btn danger');
         item.append(title,tag,body,meta,actions); root.append(item);
       }
     }
@@ -2747,10 +2747,10 @@
     }
     async function act(type,id) {
       const r = records.find(x=>x.id===id); if (!r) return;
-      const prompts = {publish:'Publish "'+r.title+'" now and deliver Society Notices to all approved Besties?',archive:'Archive "'+r.title+'"? Existing Society Notices will remain.',unschedule:'Return "'+r.title+'" to drafts?',delete:'Delete this archived announcement from the registry? Previously delivered Society Notices will remain.'};
+      const prompts = {publish:'Publish "'+r.title+'" now and deliver Society Notices to all approved Besties?',archive:'Archive "'+r.title+'"? Existing Society Notices will remain.',unschedule:'Return "'+r.title+'" to drafts?',delete:'Remove this announcement from the Bulletin and registry? Previously delivered Society Notices will remain.'};
       if (!window.confirm(prompts[type])) return;
-      const names = {publish:'admin_publish_campus_announcement',archive:'admin_archive_campus_announcement',unschedule:'admin_unschedule_campus_announcement',delete:'society_delete_archived_announcement'};
-      await run(()=>rpc(names[type],{p_announcement_id:id}), '💗 Announcement updated successfully.');
+      const names = {publish:'admin_publish_campus_announcement',archive:'admin_archive_campus_announcement',unschedule:'admin_unschedule_campus_announcement',delete:'society_bulletin_delete'};
+      await run(()=>rpc(names[type],type==='delete'?{p_id:id}:{p_announcement_id:id}), '💗 Announcement updated successfully.');
     }
     async function saveDraft() {
       const {title,message}=validate();
@@ -2759,7 +2759,7 @@
     async function saveEdit() {
       const r = activeRecord(); if (!r) throw new Error('Choose an announcement to edit.');
       const {title,message}=validate();
-      await rpc('admin_edit_campus_announcement',{p_announcement_id:r.id,p_title:title,p_message:message});
+      await rpc('society_bulletin_edit',{p_id:r.id,p_title:title,p_message:message});
     }
     async function schedule() {
       const {title,message}=validate();
@@ -2768,7 +2768,7 @@
       const time = new Date(value);
       if (Number.isNaN(time.getTime()) || time.getTime() <= Date.now()) throw new Error('Choose a future date and time.');
       const r = activeRecord();
-      if (r && r.publication_status === 'published') throw new Error('Published posts cannot be scheduled again.');
+      if (r && ['published','archived'].includes(r.publication_status)) throw new Error('Published or archived posts cannot be scheduled again.');
       let id = r?.id;
       if (id) await saveEdit();
       else id = await rpc('admin_create_campus_draft',{p_title:title,p_message:message});
@@ -2779,6 +2779,7 @@
       const r = activeRecord();
       if (!window.confirm('Publish this announcement NOW and deliver a Society Notices notification to every approved Bestie?')) return;
       if (r) {
+        if (['published','archived'].includes(r.publication_status)) throw new Error('Only drafts or scheduled posts can be published.');
         await saveEdit();
         await rpc('admin_publish_campus_announcement',{p_announcement_id:r.id});
       } else {
