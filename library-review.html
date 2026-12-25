@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#e86da8"><link rel="icon" href="assets/logo.png">
-<title>Library Review Desk | Bestie University</title><style>
+<meta name="theme-color" content="#e86da8"><link rel="icon" href="assets/society-crest.webp">
+<title>Library Review Desk | The Bestie Society</title><style>
         @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 
         :root {
@@ -826,17 +826,20 @@
 .review-body{white-space:pre-wrap;background:#fff3f8;border-radius:12px;padding:14px;margin:12px 0}
 .review-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .review-actions button:disabled{opacity:.55}.count{display:inline-block;background:#e0f2ee;border-radius:16px;padding:5px 11px;font-weight:900}
-</style></head><body>
-<div id="campusGate" class="auth"><div class="panel"><img src="assets/logo.png" width="75" alt="Books & Besties logo"><h2>👑 Library Review Desk</h2><p id="campusGateMessage" role="status">Checking campus membership...</p><a class="btn secondary" href="login.html">Campus Login</a></div></div>
+</style><link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head><body>
+<div id="campusGate" class="auth"><div class="panel"><img src="assets/society-crest.webp" width="75" alt="Books & Besties logo"><h2>👑 Library Review Desk</h2><p id="campusGateMessage" role="status">Checking campus membership...</p><a class="btn secondary" href="login.html">Enter the Society</a></div></div>
 <div id="campusContent" hidden>
-<header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png" alt="Books & Besties"><span>BESTIE UNIVERSITY 🎓</span></a><nav aria-label="Campus navigation"><a href="index.html#home">Campus Quad</a><a href="library.html">Library</a><a href="shelves.html">My Shelves</a><a href="journal.html">Journal</a><a href="library-card.html">Library Card</a><a href="discover.html">Discover</a><a href="book-club.html">Book Club</a><a class="active" href="library-review.html">Review Desk</a></nav></header>
+<header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp" alt="Books & Besties"><span>THE BESTIE SOCIETY</span></a><nav aria-label="Campus navigation"><a href="index.html#home">Society Hall</a><a href="library.html">Library</a><a href="shelves.html">My Shelves</a><a href="journal.html">Journal</a><a href="library-card.html">Bestie Keepsake</a><a href="discover.html">Discover</a><a href="book-club.html">Book Club</a><a class="active" href="library-review.html">Review Desk</a></nav></header>
 <section class="hero"><span class="eyebrow">✦ CAMPUS HQ · PHASE 6.6 ✦</span><h1>LIBRARY REVIEW DESK</h1><div class="script">Keeping the shelves sweet &amp; safe ♡</div><p>Staff-only reports, context, and moderation decisions.</p></section>
-<main class="wrap"><div class="notice">👑 Only Campus HQ admins and moderators can access reports. <strong>Remove content</strong> hides a public review without deleting its owner's private journal, or removes a recommendation, discussion, or reply. <strong>Dismiss</strong> closes a report without changing its content.</div>
+<main class="wrap"><div class="notice">👑 Only High Council admins and moderators can access reports. <strong>Remove content</strong> hides a public review without deleting its owner's private journal, or removes a recommendation, discussion, or reply. <strong>Dismiss</strong> closes a report without changing its content.</div>
 <div id="deskStatus" class="status" role="status">Checking staff access...</div>
 <section class="panel"><div class="section-head"><h2>💌 Report Queue <span id="queueCount" class="count">0</span></h2><button id="refresh" class="btn light" type="button">↻ Refresh Reports</button></div>
 <div class="filterbar"><label class="field"><span>Review status</span><select id="statusFilter"><option value="pending">Pending</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></label><label class="field"><span>Content type</span><select id="kindFilter"><option value="all">All types</option><option value="reviews">Reviews</option><option value="recommendations">Recommendations</option><option value="discussions">Discussions</option><option value="replies">Replies</option></select></label></div>
 <div id="reportList" class="review-list" aria-live="polite"></div></section>
-<section class="panel"><h2>📚 Back to Campus Library</h2><div class="links"><a class="btn light" href="library.html">Library Lobby</a><a class="btn light" href="discover.html">Bookish Buzz</a><a class="btn light" href="book-club.html">Book Club</a><a class="btn light" href="campus-hq.html">Campus HQ</a></div></section>
+<section class="panel"><h2>📚 Back to Grand Library</h2><div class="links"><a class="btn light" href="library.html">Library Lobby</a><a class="btn light" href="discover.html">Bookish Buzz</a><a class="btn light" href="book-club.html">Book Club</a><a class="btn light" href="campus-hq.html">High Council</a></div></section>
 </main><footer>BOOKS &amp; BESTIES ♡ READ · CONNECT · BELONG</footer></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/campus-guard.js"></script>
 <script>
@@ -848,7 +851,7 @@ const guard=await window.BB_CAMPUS_GUARD.protectPage({level:'approved',gateId:'c
 if(!guard?.client||!guard?.user)return;
 const db=guard.client;
 const {data:staff,error:staffError}=await db.rpc('is_campus_staff');
-if(staffError||staff!==true){$('campusContent').hidden=true;$('campusGate').hidden=false;$('campusGateMessage').textContent='This desk is reserved for Campus HQ staff.';return}
+if(staffError||staff!==true){$('campusContent').hidden=true;$('campusGate').hidden=false;$('campusGateMessage').textContent='This desk is reserved for High Council staff.';return}
 let reports=[];
 function status(text,bad=false){$('deskStatus').textContent=text;$('deskStatus').className=bad?'status error':'status'}
 function date(x){if(!x)return '—';const d=new Date(x);return isNaN(d.getTime())?'—':d.toLocaleString()}
@@ -893,4 +896,5 @@ await load();
 $('refresh').onclick=load;$('statusFilter').onchange=render;$('kindFilter').onchange=render;
 await load();
 })().catch(e=>{console.error(e);const x=document.getElementById('deskStatus');if(x)x.textContent='Review Desk error: '+e.message});
-</script></body></html>
+</script><script src="js/society.js"></script>
+</body></html>

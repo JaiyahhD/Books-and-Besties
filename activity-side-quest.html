@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#f64fa1">
-    <title>Side Quest | Bestie University</title>
-    <link rel="icon" href="assets/logo.png">
+    <title>Side Quest | The Bestie Society</title>
+    <link rel="icon" href="assets/society-crest.webp">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 
@@ -383,6 +383,9 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
@@ -390,14 +393,14 @@
         <div class="gate-card">
             <h2>☕ THE SIDE QUEST LOUNGE</h2>
             <p id="campusGateMessage" role="status">🎓 Verifying your campus membership...</p>
-            <p><a href="login.html">Campus Login</a> · <a href="activities.html">Campus Activities</a></p>
+            <p><a href="login.html">Enter the Society</a> · <a href="activities.html">Enchanted Quarters</a></p>
         </div>
     </div>
     <div id="campusContent" hidden>
-        <header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png"
-                    alt="Books & Besties logo"> BESTIE UNIVERSITY 🎓</a>
-            <nav><a href="index.html#home">Campus Quad</a><a href="activities.html">Campus Activities</a><a
-                    href="locker.html">Bestie Locker</a></nav>
+        <header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp"
+                    alt="Books & Besties logo"> THE BESTIE SOCIETY</a>
+            <nav><a href="index.html#home">Society Hall</a><a href="activities.html">Enchanted Quarters</a><a
+                    href="index.html">Society Hall</a></nav>
         </header>
         <section class="hero"><span id="heroEmoji" style="font-size:37px">☕</span>
             <h1 id="activityTitle">SIDE QUEST</h1>
@@ -488,6 +491,7 @@
             } catch (e) { console.error('Side Quest:', e); $('campusContent').hidden = true; $('campusGate').hidden = false; $('campusGateMessage').textContent = '💌 ' + (e.message || 'We could not load this quest.'); }
         })();
     </script>
+<script src="js/society.js"></script>
 </body>
 
 </html>

@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <title>Campus Admissions | Bestie University</title>
+  <title>Campus Admissions | The Bestie Society</title>
 
-  <link rel="icon" href="assets/logo.png">
+  <link rel="icon" href="assets/society-crest.webp">
   <link rel="stylesheet" href="css/styles.css">
 
   <style>
@@ -152,6 +152,9 @@
       font-weight: 800;
     }
   </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
@@ -161,13 +164,13 @@
     <section class="admissions-card">
 
       <img
-        src="assets/logo.png"
+        src="assets/society-crest.webp"
         alt="Books & Besties"
         class="admissions-logo"
       >
 
       <div class="admissions-kicker">
-        🎓 BESTIE UNIVERSITY
+        🎓 THE BESTIE SOCIETY
       </div>
 
       <h1>Campus Admissions ♡</h1>
@@ -254,7 +257,7 @@
         <a href="index.html#login">Bestie Login</a>
         <p>
           <a href="index.html#home">
-            ← Back to Campus Quad
+            ← Back to Society Hall
           </a>
         </p>
       </div>
@@ -406,7 +409,7 @@
 
         // Signing in does not bypass membership approval.
         // Existing campus guards still enforce access rules.
-        window.location.replace("locker.html");
+        window.location.replace("index.html");
 
       } catch (error) {
         console.error("Registration error:", error);
@@ -435,5 +438,6 @@
   })();
 </script>
 
+<script src="js/society.js"></script>
 </body>
 </html>

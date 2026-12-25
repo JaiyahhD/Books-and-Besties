@@ -1,0 +1,266 @@
+/* Books & Besties: shared Society shell and new pages.
+   All members continue using the existing Supabase project and auth user IDs. */
+(() => {
+  "use strict";
+  const root = new URL("../", document.currentScript.src);
+  const to = path => new URL(path, root).href;
+  const route = location.pathname.split("/").pop() || "index.html";
+  const page = document.body.dataset.societyPage || "legacy";
+  const main = document.getElementById("society-main");
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  const safeURL = value => { try {const u = new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:"";} catch {return "";} };
+  const number = n => Number(n ?? 0).toLocaleString();
+  const link = (path,label,css="bb-btn") => '<a class="'+css+'" href="'+esc(to(path))+'">'+esc(label)+'</a>';
+  const external = (url,label,css="bb-btn") => '<a class="'+css+'" href="'+esc(safeURL(url)||"https://fable.co/")+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+  const config = window.BB_CONFIG || {};
+  let client = null, user = null, profile = null, staff = null, authChecked = false;
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const themes = ["Legendborn","The Love Hypothesis","Bridgerton","Disney","The Great Gatsby","Dreamland Billionaires","A Good Girl’s Guide to Murder","The Empyrean Series","Harry Potter","Twilight","I, Medusa","The Plight Before Christmas"];
+  const vibes = ["Secret societies · magic · legacy","Pink academia · STEM · romance","Regency romance · spring","Fairytales · wonder · happily ever after","Roaring twenties · glamour","Dreamland · romance","Mystery · investigation","Dragon riders · adventure","Enchanted academia","Moody Pacific Northwest","Mythology · power","Cozy holiday magic"];
+  const chicago = () => {const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());return ["year","month","day"].map(t=>parts.find(p=>p.type===t).value).join("-");};
+  const currentEdition = () => {
+    const parts = new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).formatToParts(new Date());
+    let year=+parts.find(x=>x.type==="year").value,month=+parts.find(x=>x.type==="month").value;
+    if(year<2027){year=2027;month=1;}
+    const start=year+"-"+String(month).padStart(2,"0")+"-01";
+    const end=year+"-"+String(month).padStart(2,"0")+"-"+new Date(year,month,0).getDate();
+    return {year,month,start,end,label:months[month-1],theme:themes[month-1],vibe:vibes[month-1]};
+  };
+  const edition=currentEdition();
+  window.BB_SOCIETY_EDITION=edition;
+  const nav = [
+    ["⌂","The Society Hall","index.html",["index.html","locker.html"]],
+    ["✦","Enchanted Quarters","activities.html",["activities.html","activity-alphabet.html","activity-bingo.html","activity-side-quest.html","activity-social.html","alphabet-rush.html","bingo.html","side-quest.html"]],
+    ["♛","Monthly Crown","monthly-crown.html",["monthly-crown.html","housing.html","dorm.html","lounge.html","bulletin.html","crown-review.html"]],
+    ["▤","My Bookshelf","society-bookshelf.html",["society-bookshelf.html","shelves.html","library.html","journal.html"]],
+    ["♡","Society Dossier","society-dossier.html",["society-dossier.html","profile.html","library-card.html"]],
+    ["♙","The Bestie Registry","bestie-registry.html",["bestie-registry.html"]],
+    ["✧","The Hall of Distinction","hall-of-distinction.html",["hall-of-distinction.html","honors.html"]],
+    ["◇","The Gilded Vault","gilded-vault.html",["gilded-vault.html"]],
+    ["⚙","The High Council","high-council.html",["high-council.html","campus-hq.html","library-review.html"],true]
+  ];
+  const approved=()=>profile?.membership_status==="approved";
+  const isStaff=()=>approved()&&["admin","moderator"].includes(staff?.role);
+  const memberLink=(path,label,css="bb-btn")=>link(approved()?path:"login.html",label,css);
+  const title=nav.find(n=>n[3].includes(route))?.[1]||({"login.html":"Enter the Society","register.html":"Society Induction","forgot-password.html":"Recover your account","reset-password.html":"Reset your password"}[route]||"The Bestie Society");
+  function initial(name){return String(name||"B").trim().slice(0,1).toUpperCase()||"B";}
+  function initShell(){
+    document.body.classList.add("society-shell-page");
+    document.body.dataset.societyRoute=route;
+    try{if(localStorage.getItem("bb-society-sidebar")==="collapsed")document.body.classList.add("society-collapsed");}catch{}
+    document.body.insertAdjacentHTML("afterbegin", '<div id="bbs-mobile-overlay" aria-hidden="true"></div><aside id="bbs-sidebar" aria-label="Society navigation"><a class="bbs-brand" href="'+to("index.html")+'"><img class="bbs-crest" src="'+to("assets/society-crest.webp")+'" alt="Books and Besties"><span class="bbs-brand-title">The Bestie Society</span><p class="bbs-motto">Twelve literary worlds</p></a><nav class="bbs-nav" id="bbs-nav" class="bbs-nav"></nav><div class="bbs-external"><p>Find us elsewhere</p><a class="bbs-link bbs-small" href="'+esc(safeURL(config.FACEBOOK_URL)||"https://www.facebook.com/share/g/1DQiL7jpnA/")+'" target="_blank" rel="noopener noreferrer"><span class="bbs-symbol">f</span><span class="bbs-link-label">Facebook Group ↗</span></a><a class="bbs-link bbs-small" href="'+esc(safeURL(config.FABLE_URL)||"https://fable.co/")+'" target="_blank" rel="noopener noreferrer"><span class="bbs-symbol">▣</span><span class="bbs-link-label">Fable ↗</span></a></div></aside><header id="bbs-topbar"><button type="button" class="bbs-menu" id="bbs-menu" aria-label="Toggle Society navigation" aria-expanded="true">☰</button><p class="bbs-page-title">'+esc(title)+'</p><span class="bbs-spacer"></span><div id="bbs-actions" style="display:flex;align-items:center;gap:7px"></div></header><section id="bbs-notice-panel" role="dialog" aria-label="Society Notices" hidden></section>');
+    $("bbs-menu").addEventListener("click",()=>{
+      if(matchMedia("(max-width:850px)").matches){const open=document.body.classList.toggle("society-mobile-open");$("bbs-menu").setAttribute("aria-expanded",String(open));}
+      else{const closed=document.body.classList.toggle("society-collapsed");$("bbs-menu").setAttribute("aria-expanded",String(!closed));try{localStorage.setItem("bb-society-sidebar",closed?"collapsed":"expanded");}catch{}}
+    });
+    $("bbs-mobile-overlay").addEventListener("click",()=>{document.body.classList.remove("society-mobile-open");$("bbs-menu").setAttribute("aria-expanded","false");});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"){$("bbs-notice-panel").hidden=true;document.body.classList.remove("society-mobile-open");}});
+    renderNavigation();
+    let group=route==="shelves.html"||route==="library.html"||route==="journal.html"?[["society-bookshelf.html","My Bookshelf"],["shelves.html","Literary Vault"],["library.html","Grand Library"],["journal.html","My Literary Grimoire"]]:route==="profile.html"||route==="library-card.html"?[["society-dossier.html","Society Dossier"],["profile.html","Edit my Dossier"],["library-card.html","Bestie Keepsake"]]:["housing.html","dorm.html","lounge.html","bulletin.html"].includes(route)?[["monthly-crown.html","Monthly Crown"],["housing.html","Team Chambers"],["lounge.html","Team chat"],["bulletin.html","Team bulletin"]]:null;
+    if(group){const bar=document.createElement("nav");bar.id="bbs-subnav";bar.setAttribute("aria-label",title+" sections");bar.innerHTML=group.map(([p,l])=>'<a class="'+(route===p?"active":"")+'" href="'+to(p)+'">'+esc(l)+'</a>').join("");$("bbs-topbar").after(bar);}
+  }
+  function renderNavigation(){
+    $("bbs-nav").innerHTML=nav.filter(n=>!n[4]||isStaff()).map(([symbol,label,path,routes,admin],i)=>{
+      const permitted=i===0||approved();return '<a title="'+esc(label)+'" class="bbs-link '+(routes.includes(route)?"active":"")+'" href="'+to(permitted?path:"login.html")+'" '+(routes.includes(route)?'aria-current="page"':'')+'><span class="bbs-symbol" aria-hidden="true">'+symbol+'</span><span class="bbs-link-label">'+esc(label)+'</span></a>';
+    }).join("");
+    if(!authChecked){$("bbs-actions").innerHTML='<a class="bbs-top-action" href="'+to("login.html")+'">Enter the Society</a>';return}
+    if(approved()){
+      $("bbs-actions").innerHTML='<a class="bbs-top-action bbs-wallet" id="bbs-wallet" href="'+to("gilded-vault.html")+'" aria-label="Everglows wallet">◇ <span id="bbs-balance">Everglows</span></a><button class="bbs-bell" id="bbs-bell" type="button" aria-label="Society Notices" aria-expanded="false">🔔<span id="bbs-unread" class="bbs-dot" hidden></span></button><a class="bbs-top-action" href="'+to("society-dossier.html")+'"><span class="bbs-avatar">'+esc(initial(profile.display_name))+'</span><span class="bbs-profile-name">'+esc(profile.display_name||"Bestie")+'</span></a><button id="bbs-log-out" type="button" title="Sign out">Out</button>';
+      $("bbs-bell").addEventListener("click",()=>{const p=$("bbs-notice-panel");p.hidden=!p.hidden;$("bbs-bell").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadNotices(true)});
+      $("bbs-log-out").addEventListener("click",async()=>{const b=$("bbs-log-out");b.disabled=true;try{const r=await client.auth.signOut();if(r.error)throw r.error;location.replace(to("index.html"));}catch{b.disabled=false;b.textContent="Retry";}});
+      loadNotices(false);loadWallet();
+    }else{$("bbs-actions").innerHTML='<a class="bbs-top-action" href="'+to("login.html")+'">Enter the Society</a><a class="bbs-top-action bbs-wallet" href="'+to("register.html")+'">Join the Besties</a>';}
+  }
+  async function authenticate(){
+    try{
+      if(window.BB_CAMPUS_GUARD?.getClient)client=window.BB_CAMPUS_GUARD.getClient();
+      else if(window.BB_CAMPUS_CLIENT)client=window.BB_CAMPUS_CLIENT;
+      else if(window.supabase?.createClient&&config.SUPABASE_URL&&config.SUPABASE_ANON_KEY)client=window.supabase.createClient(config.SUPABASE_URL,config.SUPABASE_ANON_KEY);
+      if(!client)return;
+      const result=await client.auth.getUser();
+      user=result.data?.user||null;
+      if(!user||result.error)return;
+      const p=await client.from("profiles").select("id,display_name,membership_status,favorite_book,favorite_genres,reading_personality").eq("id",user.id).maybeSingle();
+      if(p.error)return;
+      profile=p.data;
+      if(approved()){const s=await client.from("campus_staff").select("role").eq("user_id",user.id).maybeSingle();staff=s.data||null;}
+    }catch(error){console.warn("Society session unavailable",error?.message);}
+    finally{authChecked=true;renderNavigation();}
+  }
+  async function loadWallet(){
+    if(!client||!approved())return;
+    try{const r=await client.rpc("society_wallet");if(!r.error&&r.data){const w=Array.isArray(r.data)?r.data[0]:r.data;if(w&&w.available!=null){$("bbs-balance").textContent=number(w.available)+" Everglows";if($("wallet-summary"))$("wallet-summary").textContent=number(w.available)+" available · "+number(w.reserved)+" reserved";}}}catch{}
+  }
+  async function loadNotices(open){
+    if(!approved())return;
+    const panel=$("bbs-notice-panel");
+    if(open)panel.innerHTML="<h2>Society Notices</h2><p>Opening your notices…</p>";
+    const r=await client.from("campus_notifications").select("id,title,message,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20);
+    if(r.error){if(open) panel.innerHTML="<h2>Society Notices</h2><p>Notices are unavailable right now.</p>";return;}
+    const rows=r.data||[],unread=rows.filter(x=>!x.is_read);
+    const dot=$("bbs-unread");if(dot){dot.hidden=!unread.length;dot.textContent=String(unread.length);}
+    if(!open)return;
+    panel.innerHTML="<h2>Society Notices</h2>"+(unread.length?'<button id="bbs-all-read">Mark visible notices read</button>':"")+(rows.length?rows.map(n=>'<article class="bbs-notice '+(!n.is_read?"unread":"")+'"><strong>'+esc(n.title)+'</strong><p>'+esc(n.message)+'</p><small>'+esc(new Date(n.created_at).toLocaleDateString())+'</small>'+(!n.is_read?' <button data-notice="'+esc(n.id)+'">Mark read</button>':"")+'</article>').join(""):"<p>You’re all caught up, Bestie!</p>");
+    panel.querySelectorAll("[data-notice]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;const update=await client.from("campus_notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(!update.error)loadNotices(true);else{b.disabled=false;b.textContent="Retry";}}));
+    $("bbs-all-read")?.addEventListener("click",async()=>{const r=await client.from("campus_notifications").update({is_read:true}).eq("user_id",user.id).in("id",unread.map(x=>x.id));if(!r.error)loadNotices(true);});
+  }
+  function footer(){return '<footer class="bb-footer"><span>Books &amp; Besties · Read. Connect. Belong.</span><span>Twelve literary worlds. One Society. ♡</span></footer>';}
+  function intro(head,sub,tag="The Bestie Society"){return '<section class="bb-card bb-dark bb-page-intro"><div><p class="bb-kicker">'+esc(tag)+'</p><h1>'+esc(head)+'</h1><p>'+esc(sub)+'</p></div><img width="74" height="88" style="object-fit:contain" alt="" src="'+to("assets/society-crest.webp")+'"></section>';}
+  const tile=(title,desc,path,label,tag="")=>'<article class="bb-card bb-tile">'+(tag?'<span class="bb-tag">'+esc(tag)+'</span>':"")+'<h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p>'+link(path,label)+'</article>';
+  function protectedPage(requireStaff=false){
+    if(approved()&&(!requireStaff||isStaff()))return true;
+    main.innerHTML=intro(title,"An exclusive space for the Society.")+'<section class="bb-card"><h2>'+ (authChecked&&user?"Membership or permission required":"Enter the Society")+'</h2><p>'+ (user?"Your account does not currently have access to this space.":"Sign in with your existing Bestie account to continue.")+'</p>'+link("login.html","Enter the Society")+' '+link("index.html","Return to Society Hall","bb-btn light")+'</section>'+footer();
+    return false;
+  }
+  function activityCard(name,symbol,key,desc,button,path,dark=false){
+    return '<article class="bb-card bb-activity '+(dark?"bb-dark":"")+'"><div class="bb-glyph" aria-hidden="true">'+symbol+'</div><h3>'+name+'</h3><p id="bb-progress-'+key+'">'+esc(desc)+'</p><div class="bb-meter" id="bb-meter-'+key+'" hidden><span></span></div>'+memberLink(path,button, dark?"bb-btn light":"bb-btn")+'</article>';
+  }
+  async function home(){
+    const pickDefault=null; // The monthly theme is not necessarily the Society Selection.
+    const pick=pickDefault||{};
+    main.innerHTML='<div class="bb-banner"><img src="'+to("assets/society-banner.webp")+'" alt="Books & Besties: The Bestie Society — Twelve literary worlds. One Society."></div>'+
+    '<div class="bb-home-grid"><section class="bb-card bb-dark bb-edition"><p class="bb-kicker">'+esc(edition.label+" · "+edition.year)+'</p><h1 id="bb-theme">'+esc(edition.theme)+'</h1><p class="bb-script">The '+esc(edition.label)+' Edition</p><p id="bb-vibe">'+esc(edition.vibe)+'</p><div>'+memberLink("activities.html","Explore the Edition","bb-btn light")+'</div></section>'+
+    '<section class="bb-card bb-book"><p class="bb-kicker">Society Selection</p><div class="bb-book-top"><div class="bb-book-cover" id="bb-cover"><span aria-hidden="true">✦</span>'+esc(pick.book_title||"BOOK PICK")+'</div><div><h3 class="bb-book-title" id="bb-book-title">'+esc(pick.book_title||"Coming soon")+'</h3><p id="bb-book-author">'+esc(pick.book_author||"Monthly book pick")+'</p><span class="bb-tag" id="bb-book-genre" '+(!pick.genre?"hidden":"")+'>'+esc(pick.genre||"")+'</span></div></div><details id="bb-book-details" '+(!pick.synopsis?"hidden":"")+'><summary>Read more</summary><p id="bb-book-synopsis">'+esc(pick.synopsis||"")+'</p></details><p id="bb-reading-dates" hidden></p><div id="bb-fable">'+external(config.FABLE_URL||"https://fable.co/","Visit Fable ↗")+'</div></section>'+
+    '<section class="bb-card bb-stats-card"><p class="bb-kicker">My Literary Record</p><h3>'+esc(approved()?"Hello, "+profile.display_name+"!":"Welcome, Bestie!")+'</h3><div id="bb-personal-stats" class="bb-stats">'+(approved()?"<p>Loading your reading record…</p>":"<p>Enter the Society to see your reading progress, activities and personal collection.</p>"+link("login.html","Enter the Society")+link("register.html","Join the Besties","bb-btn light"))+'</div></section></div>'+
+    '<section class="bb-section"><div class="bb-section-head"><h2>✦ The Enchanted Quarters</h2>'+memberLink("activities.html","All activities","")+'</div><div class="bb-activity-grid">'+activityCard("Monthly Bingo","▦","bingo","Make every square count.","Enter Bingo","activities.html")+activityCard("Alphabet Rush","Aa","alphabet","26 letters, one community.","Enter Rush","activities.html")+activityCard("Side Quests","✧","quest","Your monthly bookish adventures.","Enter Quests","activities.html")+activityCard("Monthly Crown","♛","crown","Completed books. Earn your crown.","Enter Monthly Crown","monthly-crown.html",true)+'</div></section>'+
+    '<div class="bb-bottom-grid"><section class="bb-card"><div class="bb-section-head"><h2>Monthly Editions</h2><span class="bb-kicker">The year ahead</span></div><div class="bb-months">'+months.map((m,i)=>'<div class="bb-month '+(i+1===edition.month?"current":"")+'"><strong>'+m.slice(0,3)+'</strong>'+esc(themes[i])+'</div>').join("")+'</div></section><section class="bb-card"><div class="bb-section-head"><h2>Society Bulletin</h2></div><div id="bb-bulletin" class="bb-list"><p>'+ (approved()?"Loading announcements…":"The Society awaits! Join us on Facebook for community updates.")+'</p></div>'+external(config.FACEBOOK_URL||"https://www.facebook.com/share/g/1DQiL7jpnA/","Facebook community ↗","bb-btn light")+'</section></div>'+footer();
+    // New edition table is optional until its additive migration is approved; fallbacks are honest.
+    if(client){try{const r=await client.from("society_editions").select("theme,vibe,book_title,book_author,genre,synopsis,cover_url,reading_starts_on,reading_ends_on,fable_url").eq("edition_month",edition.start).eq("published",true).maybeSingle();if(!r.error&&r.data)applyEdition(r.data);}catch{}}
+    if(approved()){loadStats("bb-personal-stats");loadActivityProgress();loadBulletin();}
+  }
+  function applyEdition(d){
+    if(d.theme)$("bb-theme").textContent=d.theme;if(d.vibe)$("bb-vibe").textContent=d.vibe;
+    if(d.book_title)$("bb-book-title").textContent=d.book_title;if(d.book_author)$("bb-book-author").textContent=d.book_author;
+    if(d.genre){$("bb-book-genre").hidden=false;$("bb-book-genre").textContent=d.genre}
+    if(d.synopsis){$("bb-book-details").hidden=false;$("bb-book-synopsis").textContent=d.synopsis}
+    if(safeURL(d.cover_url)){const img=document.createElement("img");img.className="bb-book-cover";img.src=safeURL(d.cover_url);img.alt="Book cover";img.referrerPolicy="no-referrer";$("bb-cover").replaceWith(img);}
+    if(d.reading_starts_on||d.reading_ends_on){$("bb-reading-dates").hidden=false;$("bb-reading-dates").textContent=[d.reading_starts_on,d.reading_ends_on].filter(Boolean).join(" – ")}
+    if(safeURL(d.fable_url))$("bb-fable").innerHTML=external(d.fable_url,"Read on Fable ↗");
+  }
+  async function loadStats(id){
+    const target=$(id);if(!target||!approved())return;
+    const rows=[];for(let range=0;range<20000;range+=500){
+      const r=await client.from("library_shelves").select("shelf_status,pages_read,completed_on").eq("user_id",user.id).range(range,range+499);
+      if(r.error){target.innerHTML='<p>Reading stats unavailable.</p>'+link("shelves.html","Open my shelves","bb-btn light");return;}
+      rows.push(...(r.data||[]));if((r.data||[]).length<500)break;
+    }
+    const completed=rows.filter(x=>x.shelf_status==="completed"),yr=String(edition.year);
+    const stats=[["Books on shelf",rows.length],["Currently reading",rows.filter(x=>x.shelf_status==="currently_reading").length],["Books completed",completed.length],["Pages logged",completed.reduce((sum,x)=>sum+(Number(x.pages_read)||0),0)]];
+    target.innerHTML=stats.map(([l,n])=>'<div class="bb-stat"><span>'+l+'</span><strong>'+number(n)+'</strong></div>').join("")+link("society-bookshelf.html","My Bookshelf","bb-btn light");
+  }
+  async function loadActivityProgress(){
+    const {data:templates,error:te}=await client.from("campus_activity_templates").select("id,template_key");
+    const r=await client.from("campus_activities").select("id,title,activity_key,template_id,starts_at,ends_at,status,is_active").or("status.eq.published,is_active.eq.true").order("created_at",{ascending:false}).limit(60);
+    if(r.error||te){if($("bb-activity-status"))$("bb-activity-status").textContent="Current activities could not be loaded. Please try again later.";return;}
+    const map=new Map((templates||[]).map(t=>[t.id,t.template_key]));
+    const known={reading_bingo:["bingo","campus_bingo_marks","activity-bingo.html"],alphabet_rush:["alphabet","campus_alphabet_entries","activity-alphabet.html"],side_quest:["quest","campus_side_quest_completions","activity-side-quest.html"]};
+    const used=new Set();
+    const quarter=page==="quarters";
+    for(const key of ["bingo","alphabet","quest"]){const el=$("bb-progress-"+key);if(quarter&&el){const button=el.closest(".bb-activity").querySelector("a");button.removeAttribute("href");button.setAttribute("aria-disabled","true");button.textContent="Awaiting this month’s activity";}}
+    for(const a of r.data||[]){
+      const k=known[map.get(a.template_id)]||known[a.activity_key];if(!k||used.has(k[0]))continue;
+      const overlaps=(!a.starts_at||a.starts_at.slice(0,10)<=edition.end)&&(!a.ends_at||a.ends_at.slice(0,10)>=edition.start);
+      if(!overlaps||(!a.starts_at&&!a.ends_at))continue;used.add(k[0]);
+      const [key,table,path]=k, target=$("bb-progress-"+key);if(!target)continue;
+      let query=client.from(table).select("id",{head:true,count:"exact"}).eq("activity_id",a.id);
+      if(key!=="alphabet")query=query.eq("member_id",user.id);const q=await query;
+      if(!q.error){target.textContent=key==="alphabet"?number(q.count)+" letters claimed":number(q.count)+(key==="bingo"?" squares marked":" quests completed");const max=key==="alphabet"?26:key==="bingo"?25:0;if(max){const m=$("bb-meter-"+key);m.hidden=false;m.firstElementChild.style.width=Math.min(100,100*q.count/max)+"%"}}
+      const button=target.closest(".bb-activity").querySelector("a");button.href=to(path+"?id="+encodeURIComponent(a.id));button.removeAttribute("aria-disabled");if(quarter)button.textContent={bingo:"Enter Bingo",alphabet:"Enter Rush",quest:"Enter Quests"}[key];
+    }
+    if($("bb-activity-status"))$("bb-activity-status").textContent=used.size?"Only this edition’s published activities appear here.":"New monthly activities will appear here when HQ publishes them.";
+  }
+  async function loadBulletin(){
+    const r=await client.from("campus_announcements").select("id,title,message,published_at,scheduled_for,created_at").eq("publication_status","published").order("created_at",{ascending:false}).limit(8);
+    const target=$("bb-bulletin");if(!target)return;
+    if(r.error){target.textContent="Announcements are unavailable right now.";return}
+    const rows=(r.data||[]).filter(x=>!x.scheduled_for||new Date(x.scheduled_for)<=new Date()).slice(0,3);
+    target.innerHTML=rows.length?rows.map(x=>'<div class="bb-list-item"><strong>'+esc(x.title)+'</strong><p>'+esc(x.message.length>160?x.message.slice(0,160)+"…":x.message)+'</p></div>').join(""):"<p>No published announcements yet.</p>";
+    target.insertAdjacentHTML("beforeend",link("announcements.html","All Society Bulletin notices","bb-btn light"));
+  }
+  async function crown(){
+    if(!protectedPage())return;
+    main.innerHTML=intro("Monthly Crown",edition.month===1?"The Oathkeepers Edition: completed books, three teams, one crown.":"Completed books. Every eligible page counts.",edition.label+" Edition")+'<section class="bb-card" id="crown-season"><h2>Opening the competition…</h2></section>'+footer();
+    const r=await client.from("crown_seasons").select("id,name,starts_on,ends_on,status").lte("starts_on",edition.end).gte("ends_on",edition.start).order("starts_on",{ascending:false}).limit(1).maybeSingle();
+    const target=$("crown-season");
+    if(r.error){target.innerHTML="<h2>Competition unavailable</h2><p>We couldn’t load the current season.</p>";return}
+    if(!r.data){target.innerHTML='<h2>'+esc(edition.label)+' Crown is being prepared</h2><p>Your new season will start with a fresh scoreboard. Previous seasons are not shown here.</p><p class="bb-empty">Your team and book logging will be available when HQ activates the new season.</p>';return}
+    const season=r.data;
+    const enroll=await client.from("crown_enrollments").select("id,team_id,status").eq("user_id",user.id).eq("season_id",season.id).maybeSingle();
+    if(enroll.error){target.innerHTML="<h2>Competition unavailable</h2><p>Your team assignment could not be loaded.</p>";return}
+    const enrolled=enroll.data?.status==="approved"&&!!enroll.data.team_id;
+    const team=enrolled?await client.from("crown_teams").select("name,emoji").eq("id",enroll.data.team_id).eq("season_id",season.id).maybeSingle():{data:null};
+    const dates=esc(season.starts_on+" – "+season.ends_on);
+    target.innerHTML='<div class="bb-section-head"><h2>'+esc(season.name)+'</h2><span class="bb-tag">'+dates+'</span></div><div class="bb-cards"><div class="bb-card"><p class="bb-kicker">My team</p><h3>'+esc(team.data?.name||"Not assigned")+'</h3></div><div class="bb-card"><p class="bb-kicker">My eligible pages</p><h3 id="crown-personal-pages">—</h3></div><div class="bb-card"><p class="bb-kicker">Team total</p><h3 id="crown-team-pages">—</h3></div></div>';
+    if(!enrolled){target.insertAdjacentHTML("beforeend",'<p class="bb-empty bb-section">HQ will confirm team assignments. No book submissions are available until you are assigned to a team.</p>');return}
+    const today=chicago();
+    const canLog=season.status==="active"&&today>=season.starts_on&&today<=season.ends_on;
+    target.insertAdjacentHTML("afterend",'<div class="bb-bottom-grid"><section class="bb-card"><h2>Log a completed book</h2><p>Use the original completed-book page logging rules.</p>'+(canLog?'<form id="crown-form" class="bb-list"><label>Book title<input class="bb-input" name="title" required maxlength="250"></label><label>Author<input class="bb-input" name="author" required maxlength="250"></label><label>Pages<input class="bb-input" type="number" name="pages" min="1" max="10000" required></label><label>Date completed<input class="bb-input" type="date" name="date" min="'+esc(season.starts_on)+'" max="'+esc(today<season.ends_on?today:season.ends_on)+'" required></label><label>Rating (optional)<input class="bb-input" type="number" name="rating" min="0" max="5" step=".5"></label><button class="bb-btn" type="submit">Submit my book</button><p id="crown-message" role="status"></p></form>':'<p class="bb-empty">Book logging opens when this season becomes active.</p>')+'</section><section class="bb-card"><h2>Weekly Crown Report</h2><p>All teams receive the same score reveal every seven days; only your own team’s live score is shown.</p><div id="crown-report" class="bb-list"><p>Waiting for the first published report.</p></div><hr style="border:0;border-top:1px solid var(--bb-line)"><h3>The Team Chambers</h3><p>Only members of your team will be able to access your team’s new space once it is configured.</p></section></div><section class="bb-card bb-section"><div class="bb-section-head"><h2>My Reading Log</h2><button class="bb-btn light" id="crown-refresh">Refresh</button></div><div id="crown-log" class="bb-list"></div><button class="bb-btn light" id="crown-more" hidden>More books</button></section>');
+    let logRows=[],visible=12;
+    function renderLogs(){const el=$("crown-log");el.innerHTML=logRows.slice(0,visible).map(b=>'<article class="bb-list-item"><strong>'+esc(b.book_title)+'</strong><p>'+esc(b.book_author)+" · "+number(b.pages_read)+" pages · "+esc(b.completed_on)+" · "+esc(b.status)+'</p></article>').join("")||"<p>No logs for this season yet.</p>";$("crown-more").hidden=visible>=logRows.length;}
+    async function refresh(){
+      const data=await client.from("crown_submissions").select("id,book_title,book_author,pages_read,completed_on,status").eq("season_id",season.id).eq("user_id",user.id).order("completed_on",{ascending:false}).limit(1000);
+      if(!data.error){logRows=data.data||[];const eligible=logRows.filter(x=>x.status==="eligible");$("crown-personal-pages").textContent=number(eligible.reduce((n,x)=>n+Number(x.pages_read||0),0));renderLogs();}else{$("crown-log").textContent="Unable to load your log.";}
+      // Never call the old unrestricted leaderboard from the member page.
+      const teamScore=await client.rpc("society_my_crown_score",{p_season_id:season.id});
+      if(!teamScore.error&&teamScore.data!==null){$("crown-team-pages").textContent=number(teamScore.data);}
+      const report=await client.from("society_crown_reports").select("published_at,standings,message").eq("season_id",season.id).order("published_at",{ascending:false}).limit(1).maybeSingle();
+      if(!report.error&&report.data){const d=report.data;const list=Array.isArray(d.standings)?d.standings:[];$("crown-report").innerHTML='<p><strong>'+esc(new Date(d.published_at).toLocaleDateString())+'</strong></p>'+list.map((x,i)=>'<div class="bb-stat"><span>#'+(i+1)+' '+esc(x.team_name)+'</span><strong>'+number(x.total_pages)+'</strong></div>').join("")+'<p>'+esc(d.message||"Until the next reveal, Besties!")+'</p>';}
+    }
+    $("crown-refresh").addEventListener("click",refresh);$("crown-more").addEventListener("click",()=>{visible+=12;renderLogs()});
+    $("crown-form")?.addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),b=form.querySelector("button");b.disabled=true;$("crown-message").textContent="Submitting…";try{const x=await client.rpc("submit_crown_book",{p_season_id:season.id,p_book_title:String(f.get("title")).trim(),p_book_author:String(f.get("author")).trim(),p_pages_read:Number(f.get("pages")),p_rating:f.get("rating")===""?null:Number(f.get("rating")),p_completed_on:f.get("date")});if(x.error)throw x.error;form.reset();$("crown-message").textContent="Book submitted! Your eligible pages are counted.";await refresh();}catch(e){$("crown-message").textContent=e.message||"Unable to submit.";}finally{b.disabled=false;}});
+    await refresh();
+  }
+  async function quarters(){
+    if(!protectedPage())return;
+    main.innerHTML=intro("The Enchanted Quarters","Three monthly adventures. All approved Besties are welcome.",edition.label+" Edition")+'<section class="bb-section bb-cards">'+activityCard("Monthly Bingo","▦","bingo","Mark your monthly reading prompts.","Enter Bingo","activities.html")+activityCard("Alphabet Rush","Aa","alphabet","Claim letters with the community.","Enter Rush","activities.html")+activityCard("Side Quest","✧","quest","Explore this month’s bookish adventures.","Enter Quests","activities.html")+'</section><p class="bb-empty bb-section" id="bb-activity-status">Checking for this month’s published activities…</p>'+footer();
+    await loadActivityProgress();
+  }
+  function bookshelf(){
+    if(!protectedPage())return;
+    main.innerHTML=intro("My Bookshelf","Your stories, your goals, your own little literary world.")+'<div class="bb-cards">'+tile("Literary Vault","Manage your books, reading statuses, dates and progress.","shelves.html","Open my collection","My collection")+tile("The Grand Library","Explore the member-contributed catalog and add books.","library.html","Browse the library","Shared catalog")+tile("My Literary Grimoire","Your ratings, reviews, private notes and favorite quotes.","journal.html","Open my journal","Reading journal")+'</div><section class="bb-section bb-card"><h2>My Literary Record</h2><div class="bb-stats" id="bb-bookshelf-stats"><p>Loading reading data…</p></div></section><section class="bb-section bb-card"><h2>Society Lexicon</h2><div class="bb-months">'+[["The Unwritten","Want to read"],["Under the Spell","Reading"],["Spellbound","Completed"],["Dormant","Paused"],["Reenchanted","Rereading"],["The Forsaken","DNF"]].map(([s,t])=>'<div class="bb-month"><strong>'+esc(s)+'</strong>'+esc(t)+'</div>').join("")+'</div><p style="font-size:12px;color:var(--bb-muted);margin-top:10px">Paused and rereading are planned additions to the existing reading statuses.</p></section>'+footer();
+    loadStats("bb-bookshelf-stats");
+  }
+  function dossier(){
+    if(!protectedPage())return;
+    main.innerHTML=intro("Society Dossier","Make your Bestie identity unmistakably yours.")+'<section class="bb-card bb-member-card"><div class="bb-member-avatar">'+esc(initial(profile.display_name))+'</div><div><h2>'+esc(profile.display_name)+'</h2><p>'+esc(profile.reading_personality||"Literary identity")+'</p></div>'+link("profile.html","Edit my Dossier")+'</section><div class="bb-cards bb-section">'+tile("Bestie Keepsake","View or download your personal literary card.","library-card.html","Open my Keepsake")+tile("My Literary Record","View your reading stats and status key.","society-bookshelf.html","My Bookshelf")+tile("My Treasures","Explore Everglows and collectible rewards.","gilded-vault.html","Open the Vault")+'</div>'+footer();
+  }
+  async function registry(){
+    if(!protectedPage())return;
+    main.innerHTML=intro("The Bestie Registry","Discover the other readers who call the Society home.")+'<section class="bb-card"><label for="bb-member-search"><strong>Find a Bestie</strong></label><br><input class="bb-input" id="bb-member-search" type="search" placeholder="Search nickname or favorite book"><p id="bb-registry-status" style="margin-top:10px">Loading directory…</p><div class="bb-cards" id="bb-registry"></div><button class="bb-btn light" id="bb-more" hidden>Load more</button></section>'+footer();
+    let seq=0,limit=18,rows=[];
+    async function fetchMembers(){const thisSeq=++seq;const r=await client.from("profiles").select("id,display_name,favorite_book,reading_personality").eq("membership_status","approved").order("display_name",{ascending:true}).limit(500);if(thisSeq!==seq)return;if(r.error){$("bb-registry-status").textContent="The registry is unavailable under the current access policies.";return}rows=r.data||[];render();}
+    function render(){const q=$("bb-member-search").value.trim().toLowerCase();const visible=rows.filter(x=>(x.display_name+" "+(x.favorite_book||"")+" "+(x.reading_personality||"")).toLowerCase().includes(q));$("bb-registry-status").textContent=visible.length+" accessible Besties";$("bb-registry").innerHTML=visible.slice(0,limit).map(p=>'<article class="bb-card bb-member-card"><div class="bb-member-avatar">'+esc(initial(p.display_name))+'</div><div><h3>'+esc(p.display_name)+'</h3><p>'+esc(p.favorite_book||p.reading_personality||"Society member")+'</p></div></article>').join("")||'<p>No matching Besties.</p>';$("bb-more").hidden=limit>=visible.length;}
+    $("bb-member-search").addEventListener("input",()=>{limit=18;render()});$("bb-more").addEventListener("click",()=>{limit+=18;render()});fetchMembers();
+  }
+  function distinction(){
+    if(!protectedPage())return;
+    const crests=[["The Crowned Order","Monthly Crown winning team"],["The Page Laureates","Highest page count per team"],["The Bingo Enchanted","Monthly Bingo completion"],["Letter Adept","Alphabet Rush round one"],["Letter Virtuoso","Alphabet Rush round two"],["Alphabet Ascendant","Alphabet Rush round three"],["Quest Conqueror","Side Quest completion"],["The Distinguished Order","Quarterly community recognition"]];
+    main.innerHTML=intro("The Hall of Distinction","Celebrating the magic our Besties bring to the Society.")+'<div class="bb-cards">'+crests.map(([a,b])=>'<article class="bb-card bb-tile"><span class="bb-tag">✧ Society Crest</span><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p></article>').join("")+'</div><p class="bb-empty bb-section">January begins a new recognition history. Earned crests and recipient displays will appear once the recognition system is activated.</p>'+footer();
+  }
+  function vault(){
+    if(!protectedPage())return;
+    const tabs=["Everglow Guide","Permanent Collection","Monthly Treasures","Golden Ticket Booth","My Treasures"];
+    const rows=[["Published review",15],["Monthly Bingo completion",75],["Alphabet Rush letter",5],["Monthly Side Quest completion",50],["Monthly Crown winner",150],["Highest pages on team",100]];
+    const cards=[["Enchanted Frames","Profile and Keepsake cosmetics."],["Literary Relics","Collectible digital charms and keepsakes."],["Bookshelf Enchantments","Unlockable personal bookshelf backgrounds."],["Mystery Treasures","Optional virtual surprise collectibles."]];
+    main.innerHTML=intro("The Gilded Vault","Earn Everglows. Collect a little magic. Make the Society yours.","The Everglow Economy")+'<section class="bb-card" style="margin-bottom:16px"><p class="bb-kicker">Your Everglows</p><h2 id="wallet-summary">Wallet activation pending</h2><p>Everglows are separate from Monthly Crown points and never expire.</p></section><div class="bb-tabs" role="tablist" aria-label="Vault sections">'+tabs.map((t,i)=>'<button type="button" role="tab" aria-selected="'+(i===0)+'" id="vault-tab-'+i+'" data-tab="'+i+'">'+esc(t)+'</button>').join("")+'</div><section id="vault-panel" role="tabpanel" aria-labelledby="vault-tab-0"></section>'+footer();
+    function open(i){
+      main.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(+b.dataset.tab===i)));$("vault-panel").setAttribute("aria-labelledby","vault-tab-"+i);
+      const guide='<div class="bb-bottom-grid"><section class="bb-card"><h2>How to earn Everglows</h2><table class="bb-table"><thead><tr><th>Accomplishment</th><th>Everglows</th></tr></thead><tbody>'+rows.map(([a,n])=>'<tr><td>'+esc(a)+'</td><td>+'+n+'</td></tr>').join("")+'</tbody></table><p>Special events and manual rewards are managed by HQ.</p></section><section class="bb-card"><h2>How the Vault works</h2><p>Everglows cannot be purchased with money or exchanged for cash. Digital rewards are instant when available; giveaway entry limits are set by HQ.</p><p><strong>Physical treasures:</strong> one approved or pending request per month, U.S. shipping only, subject to inventory and staff approval. Your Everglows are reserved while pending; a decline releases the balance and monthly slot.</p><p>Monthly exclusives retire at their listing’s cutoff.</p></section></div>';
+      if(i===0){$("vault-panel").innerHTML=guide;return}
+      if(i===1){$("vault-panel").innerHTML='<div class="bb-cards">'+cards.map(([a,b])=>'<article class="bb-card bb-tile"><span class="bb-tag">Digital</span><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p></article>').join("")+'</div><p class="bb-empty bb-section">Shop listings will appear after the Royal Treasury is configured. Purchases are not active yet.</p>';}
+      if(i===2)$("vault-panel").innerHTML='<section class="bb-card"><h2>Monthly Treasures</h2><p>Exclusive digital and physical collectibles with a monthly redemption window. One pending or approved physical request per calendar month; U.S. shipping only.</p><p class="bb-empty">No published monthly collection yet.</p></section>';
+      if(i===3)$("vault-panel").innerHTML='<section class="bb-card"><h2>Golden Ticket Booth</h2><p>Redeem Everglows for entries to special B&B giveaways. Each giveaway will list its own entry limit and closing date.</p><p class="bb-empty">No open giveaways yet.</p></section>';
+      if(i===4)$("vault-panel").innerHTML='<section class="bb-card"><h2>My Treasures</h2><p>Owned collectibles, equipped cosmetics, redemption history and transactions will live here when the Treasury is activated.</p></section>';
+    }
+    main.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>open(+b.dataset.tab)));open(0);loadWallet();
+  }
+  function council(){
+    if(!protectedPage(true))return;
+    const cards=[["Council Overview","Open the current operational dashboard.","campus-hq.html#hq-overview","Open dashboard"],["Monthly Editions","Prepare Monthly Editions and activities; edition studio is planned.","campus-hq.html#hq-activities","Activity studio"],["Enchanted Quarters","Manage current and future activity records.","campus-hq.html#hq-activities","Manage activities"],["Monthly Crown","Create seasons, teams, enrollments and review logs.","campus-hq.html#hq-crown","Crown management"],["Membership","Review existing members and maintain their accounts.","campus-hq.html#hq-members","Member management"],["Editorial Desk","Review and moderate shared library reports.","library-review.html","Open Editorial Desk"],["Communications","Manage announcements and Society Notices.","campus-hq.html#hq-communications","Communication studio"],["Staff Permissions","Existing staff access controls remain enforced.","campus-hq.html#hq-staff-management","Staff management"]];
+    main.innerHTML=intro("The High Council","Manage your Society from a single, organized workspace.","Authorized staff")+'<div class="bb-cards">'+cards.filter(x=>x[0]!=="Staff Permissions"||staff?.role==="admin").map(x=>tile(...x)).join("")+'<article class="bb-card bb-tile"><span class="bb-tag">Existing calendar retained</span><h3>The Book of Dates</h3><p>Open the existing Campus HQ schedule without copying or replacing your events.</p>'+external("https://bbcampushq.netlify.app/","Open Book of Dates ↗")+'</article><article class="bb-card bb-tile"><span class="bb-tag">Planned activation</span><h3>The Royal Treasury</h3><p>Shop inventory, wallet adjustments and the Redemption Desk will use the new secure currency backend.</p>'+link("gilded-vault.html","Preview the Vault","bb-btn light")+'</article></div><p class="bb-empty bb-section">Existing permissions still govern the linked tools. The integrated calendar and new fulfillment permissions will be activated after their backups and database review are complete.</p>'+footer();
+  }
+  async function boot(){initShell();await authenticate();if(!main)return;switch(page){case"home":await home();break;case"quarters":await quarters();break;case"crown":await crown();break;case"society-bookshelf":bookshelf();break;case"society-dossier":dossier();break;case"bestie-registry":await registry();break;case"hall-of-distinction":distinction();break;case"gilded-vault":vault();break;case"high-council":council();break;}}
+  boot().catch(error=>{console.error("Society failed to initialize",error);if(main)main.innerHTML=intro("The Society Hall","The Society could not load right now.")+link("login.html","Enter the Society");});
+  if("serviceWorker" in navigator&&location.protocol==="https:"&&!route.includes("reset-password"))navigator.serviceWorker.register(to("society-sw.js"),{scope:root.pathname}).catch(()=>{});
+})();

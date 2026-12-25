@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#e86da8">
 
-  <title>Campus HQ | Bestie University</title>
+  <title>High Council | The Bestie Society</title>
 
-  <link rel="icon" href="assets/logo.png">
+  <link rel="icon" href="assets/society-crest.webp">
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
@@ -552,7 +552,7 @@
       }
     }
 
-    /* Phase 8.6C: Campus HQ navigation and small-screen polish */
+    /* Phase 8.6C: High Council navigation and small-screen polish */
     .workspace > .section { scroll-margin-top: 18px; }
     .sidebar .nav-btn { overflow-wrap: anywhere; }
     @media (max-width: 800px) {
@@ -571,13 +571,16 @@
       .sidebar { grid-template-columns: 1fr; }
     }
   </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
 
   <div id="campusAuthGate" class="auth-screen">
     <div class="auth-card">
-      <img src="assets/logo.png" alt="Books & Besties logo" width="85">
+      <img src="assets/society-crest.webp" alt="Books & Besties logo" width="85">
       <h2>🗝️ The Dean's Office</h2>
       <p id="campusAuthMessage" role="status">
         Verifying your campus staff credentials... ♡
@@ -587,7 +590,7 @@
       </a>
       <div class="actions" style="justify-content:center">
         <a class="btn light" href="index.html#home">
-          ← Campus Quad
+          ← Society Hall
         </a>
       </div>
     </div>
@@ -597,17 +600,17 @@
 
     <header class="top">
       <a class="brand" href="index.html#home">
-        <img src="assets/logo.png" alt="Books & Besties logo">
-        <span>BESTIE UNIVERSITY 🎓</span>
+        <img src="assets/society-crest.webp" alt="Books & Besties logo">
+        <span>THE BESTIE SOCIETY</span>
       </a>
 
       <nav aria-label="Campus navigation">
-        <a href="index.html#home">Campus Quad</a>
-        <a href="activities.html">Campus Activities</a>
+        <a href="index.html#home">Society Hall</a>
+        <a href="activities.html">Enchanted Quarters</a>
         <a href="honors.html">Honors Society</a>
-        <a href="library.html">Campus Library</a>
-        <a href="locker.html">💗 Bestie Locker</a>
-        <a href="campus-hq.html" class="active">Campus HQ</a>
+        <a href="library.html">Grand Library</a>
+        <a href="index.html">💗 Society Hall</a>
+        <a href="campus-hq.html" class="active">High Council</a>
       </nav>
     </header>
 
@@ -634,7 +637,7 @@
 
       <div class="layout">
 
-        <aside class="sidebar" aria-label="Campus HQ sections">
+        <aside class="sidebar" aria-label="High Council sections">
           <h2>🗝️ DEAN'S DIRECTORY</h2>
 
           <button class="nav-btn active" data-section="overview">
@@ -685,7 +688,7 @@
             📣 Commons Moderation
           </button>
 
-          <a class="nav-btn" href="locker.html">💗 Return to Bestie Locker ↗</a>
+          <a class="nav-btn" href="index.html">💗 Return to Society Hall ↗</a>
 
           <a class="nav-btn" href="library-review.html">
             🛡️ Library Review Desk ↗
@@ -703,7 +706,7 @@
 
             <p class="section-description">
               Your bird's-eye view of everything happening
-              around Bestie University.
+              around The Bestie Society.
             </p>
 
             <div class="stats">
@@ -764,7 +767,7 @@
                       📚 Library Review Desk ↗
                     </a>
 
-                    <a class="btn light" href="locker.html">💗 My Bestie Locker ↗</a>
+                    <a class="btn light" href="index.html">💗 My Society Hall ↗</a>
 
                     <a class="btn light" href="book-club.html">
                       💗 Bestie Book Club ↗
@@ -836,7 +839,7 @@
             
           <div class="notice">
             🗝️ <strong>CAMPUS STAFF WORKSPACE:</strong>
-            Welcome to your live Bestie University command center!
+            Welcome to your live The Bestie Society command center!
             Manage admissions, activities, Honors Society, Monthly
             Crown, campus housing, announcements, and moderation
             from one fabulous place. 🎀💗
@@ -936,7 +939,7 @@
             </h2>
 
             <p class="section-description">
-              Review real Bestie University applications.
+              Review real The Bestie Society applications.
               Community membership is separate from
               Monthly Crown enrollment and Honors Society access.
             </p>
@@ -1338,7 +1341,7 @@
                   </div>
                   <div id="designPreview"
                     style="padding:25px;border-radius:18px;border:3px solid #fff;margin:22px 0;box-shadow:0 5px 15px #0001">
-                    <div class="kicker" style="font-size:11px">BESTIE UNIVERSITY · RESIDENTIAL LIFE</div>
+                    <div class="kicker" style="font-size:11px">THE BESTIE SOCIETY · RESIDENTIAL LIFE</div>
                     <h3 id="designPreviewName" style="font-size:28px;margin:14px 0 7px">Your Dorm</h3>
                     <p id="designPreviewDescription" style="font-weight:800;line-height:1.6"></p>
                     <img id="designPreviewBanner" alt="Dorm banner preview"
@@ -1555,9 +1558,7 @@
                 </p>
 
 
-                <a class="btn secondary" href="commons.html">
-                  Preview Crown Commons ↗
-                </a>
+                
               </div>
             </div>
           </section>
@@ -1570,7 +1571,7 @@
 
     <footer>
       BOOKS &amp; BESTIES ♡ READ · CONNECT · BELONG
-      <p>© <span id="year"></span> Bestie University</p>
+      <p>© <span id="year"></span> The Bestie Society</p>
     </footer>
 
   </div>
@@ -1582,7 +1583,7 @@
 (() => {
   "use strict";
 
-  // BESTIE UNIVERSITY — PHASE 8.1D
+  // THE BESTIE SOCIETY — PHASE 8.1D
   // LIVE SUPABASE ACTIVITY MANAGER
   // Admins + moderators have equal access.
 
@@ -2091,7 +2092,7 @@
     const confirmed = window.confirm(
       '🗑️ DELETE ACTIVITY\n\n' +
       'Activity: "' + activity.title + '"\n\n' +
-      'This permanently removes the activity from Bestie University.\n\n' +
+      'This permanently removes the activity from The Bestie Society.\n\n' +
       'If any member participation or saved progress exists, ' +
       'Supabase will BLOCK deletion.\n\n' +
       'This action cannot be undone.\n\n' +
@@ -2359,7 +2360,7 @@
     client = window.BB_CAMPUS_CLIENT;
 
     if (!client) {
-      message("⚠️ Campus HQ Supabase connection unavailable.");
+      message("⚠️ High Council Supabase connection unavailable.");
       return;
     }
 
@@ -2392,7 +2393,7 @@
 
 
 <script>
-/* BESTIE UNIVERSITY — PHASE 8.3: MONTHLY CROWN COMMAND CENTER
+/* THE BESTIE SOCIETY — PHASE 8.3: MONTHLY CROWN COMMAND CENTER
    Existing crown_* tables and official RPCs are the only sources of truth. */
 (() => {
   'use strict';
@@ -2579,7 +2580,7 @@
     const season=seasons.find(s=>s.id===$('c83LifecycleSeason').value);
     if(!season)return;
     const verb=action==='activate'?'ACTIVATE':'COMPLETE';
-    const note=action==='activate'?'This opens submissions for eligible members within the valid date window.':'This closes new submissions for the season. This action cannot be reversed from Campus HQ.';
+    const note=action==='activate'?'This opens submissions for eligible members within the valid date window.':'This closes new submissions for the season. This action cannot be reversed from High Council.';
     if(!window.confirm(`${verb} ${season.name}?\n\n${note}`))return;
     const activate=$('c83ActivateSeason'),complete=$('c83CompleteSeason');
     activate.disabled=true;complete.disabled=true;
@@ -2895,7 +2896,7 @@
         // Existing campus-hq-auth.js fires this event only after staff approval.
         client = window.BB_CAMPUS_CLIENT;
         if (!client) {
-          setStatus("Campus staff connection is unavailable. Refresh Campus HQ.");
+          setStatus("Campus staff connection is unavailable. Refresh High Council.");
           return;
         }
         const { data: isAdmin, error: roleError } = await client.rpc("is_campus_admin");
@@ -3111,7 +3112,7 @@
 
       async function initialize() {
         client = window.BB_CAMPUS_CLIENT;
-        if (!client) { status("Campus staff connection unavailable. Refresh Campus HQ."); return; }
+        if (!client) { status("Campus staff connection unavailable. Refresh High Council."); return; }
         const { data, error } = await client.rpc("is_campus_admin");
         if (error) { status("Unable to verify staff role: " + errorText(error)); return; }
         isAdmin = data === true;
@@ -3488,7 +3489,7 @@
       }
       async function initialize() {
         client = window.BB_CAMPUS_CLIENT;
-        if (!client) { msg("Campus HQ Supabase connection unavailable. Refresh."); return; }
+        if (!client) { msg("High Council Supabase connection unavailable. Refresh."); return; }
         const [staff, session] = await Promise.all([client.rpc("is_campus_staff"), client.auth.getUser()]);
         if (staff.error || staff.data !== true || !session.data?.user) { msg("Verified campus staff access required."); $("exclusiveSave").disabled = true; return; }
         userId = session.data.user.id;
@@ -3705,7 +3706,7 @@
       }
       async function init() {
         client = window.BB_CAMPUS_CLIENT;
-        if (!client) { say("Campus HQ Supabase connection unavailable."); return; }
+        if (!client) { say("High Council Supabase connection unavailable."); return; }
         const { data, error } = await client.rpc("is_campus_staff");
         if (error || data !== true) { say("Campus staff verification required."); $("pinkLiveSave").disabled = true; return; }
         await load();
@@ -3831,7 +3832,7 @@
       }
       async function init() {
         client = window.BB_CAMPUS_CLIENT;
-        if (!client) { say('⚠️ Campus HQ connection unavailable.'); return; }
+        if (!client) { say('⚠️ High Council connection unavailable.'); return; }
         const { data: staff, error: staffError } = await client.rpc('is_campus_staff');
         if (staffError || staff !== true) { say('⚠️ Campus staff access required.'); $('accessSave').disabled = true; return; }
         const { data, error } = await client.from('honors_seasons').select('id,name,starts_on,ends_on,status').order('starts_on', { ascending: false });
@@ -3851,7 +3852,7 @@
 
 <script>
 /* ============================================
-   BESTIE UNIVERSITY 🎀
+   THE BESTIE SOCIETY 🎀
    PHASE 8.1F — NO-CODE BINGO BUILDER
 
    Adds a visual editor to the existing
@@ -4887,6 +4888,7 @@ document.addEventListener('bb:campus-hq-ready',()=>setTimeout(init,0),{once:true
   );
 })();
 </script>
+<script src="js/society.js"></script>
 </body>
 
 </html>

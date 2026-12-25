@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#e86da8">
-    <title>Campus Library | Bestie University</title>
-    <link rel="icon" href="assets/logo.png">
+    <title>Grand Library | The Bestie Society</title>
+    <link rel="icon" href="assets/society-crest.webp">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 
@@ -368,24 +368,27 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
     <div id="campusGate" class="auth">
-        <div class="panel"><img src="assets/logo.png" width="75" alt="Books & Besties logo">
+        <div class="panel"><img src="assets/society-crest.webp" width="75" alt="Books & Besties logo">
             <h2>📚 Library Check-In</h2>
-            <p id="campusGateMessage" role="status">Checking your Bestie University membership...</p><a
-                class="btn secondary" href="login.html">🎓 Campus Login</a>
+            <p id="campusGateMessage" role="status">Checking your The Bestie Society membership...</p><a
+                class="btn secondary" href="login.html">🎓 Enter the Society</a>
         </div>
     </div>
     <div id="campusContent" hidden>
-        <header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png"
-                    alt="Books & Besties logo"><span>BESTIE UNIVERSITY 🎓</span></a>
-            <nav aria-label="Campus navigation"><a href="index.html#home">Campus Quad</a><a href="locker.html">My
+        <header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp"
+                    alt="Books & Besties logo"><span>THE BESTIE SOCIETY</span></a>
+            <nav aria-label="Campus navigation"><a href="index.html#home">Society Hall</a><a href="index.html">My
                     Locker</a><a href="housing.html">Campus Housing</a><a class="active" href="library.html">Campus
                     Library</a></nav>
         </header>
-        <section class="hero"><span class="eyebrow">✦ BESTIE UNIVERSITY ✦</span>
+        <section class="hero"><span class="eyebrow">✦ THE BESTIE SOCIETY ✦</span>
             <h1>CAMPUS LIBRARY</h1>
             <div class="script">Booked, Busy & Beautiful ♡</div>
             <p>Discover your next fictional obsession, share your favorite finds, and make yourself at home between the
@@ -394,14 +397,13 @@
         <main class="wrap">
             <div class="notice">🎀 <strong>WELCOME TO THE LIBRARY!</strong> Our shared catalog is officially open. Find
                 a book below or add one that isn't here yet. Personal bookshelves are now open! Journals, book clubs,
-                and your Library Card are coming in the next Phase 6 steps.</div>
-            <div class="links"><a class="btn secondary" href="shelves.html">📖 My Bookshelves</a><a
-                    class="btn secondary" href="monthly-crown.html">👑 Monthly Crown HQ</a><a class="btn light"
-                    href="commons.html">💬 Crown Commons</a><a class="btn light" href="locker.html">💌 My Locker</a>
+                and your Bestie Keepsake are coming in the next Phase 6 steps.</div>
+            <div class="links"><a class="btn secondary" href="shelves.html">📖 Literary Vault</a><a
+                    class="btn secondary" href="monthly-crown.html">👑 Monthly Crown HQ</a><a class="btn light" href="index.html">💌 My Locker</a>
             </div>
             <section class="panel">
                 <h2>🔎 Discover the Stacks</h2>
-                <p>Search the live Bestie University catalog by title or author.</p>
+                <p>Search the live The Bestie Society catalog by title or author.</p>
                 <div class="toolbar"><label class="field"><span>Search books</span><input id="searchBooks" type="search"
                             maxlength="150" placeholder="Title or author..."></label><label class="field"><span>Sort
                             by</span><select id="sortBooks">
@@ -462,7 +464,7 @@
                     remove.style.marginTop = '10px';
                     remove.style.marginLeft = '8px';
                     remove.addEventListener('click', async () => {
-                        const typed = prompt('Campus HQ only: type the exact book title to remove it from the shared catalog.\n\n' + book.title + '\n\nBooks already used by members or campus features cannot be deleted.');
+                        const typed = prompt('High Council only: type the exact book title to remove it from the shared catalog.\n\n' + book.title + '\n\nBooks already used by members or campus features cannot be deleted.');
                         if (typed === null) return;
                         if (typed.trim() !== book.title) { alert('Title did not match. Nothing was removed.'); return; }
                         remove.disabled = true;
@@ -487,11 +489,12 @@
             let searchTimer; $('searchBooks').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => load(true), 350); }); $('sortBooks').addEventListener('change', () => load(true)); $('refreshBooks').addEventListener('click', () => load(true)); $('loadMore').addEventListener('click', () => { if (more) load(false); });
             $('addBookForm').addEventListener('submit', async e => { e.preventDefault(); const btn = $('addBookButton'); if (btn.disabled) return; const title = $('bookTitle').value.trim(), author = $('bookAuthor').value.trim(), isbn = $('bookIsbn').value.trim(), genre = $('bookGenre').value.trim(), description = $('bookDescription').value.trim(), cover = $('bookCover').value.trim(), pages = $('bookPages').value ? Number($('bookPages').value) : null; if (!title || !author) { status('addBookStatus', 'Title and author are required.', 'error'); return; } if (isbn && !/^\d{13}$/.test(isbn)) { status('addBookStatus', 'ISBN must contain exactly 13 digits.', 'error'); return; } if (cover && !coverOk(cover)) { status('addBookStatus', 'Cover URLs must start with https://', 'error'); return; } btn.disabled = true; status('addBookStatus', 'Adding your book...'); try { const { data, error } = await client.from('library_books').insert({ title, author, isbn_13: isbn || null, page_count: pages, genre: genre || null, description: description || null, cover_url: cover || null, created_by: result.user.id }).select('id').single(); if (error) throw error; if (!data?.id) throw new Error('Book was not returned by the catalog.'); $('addBookForm').reset(); status('addBookStatus', '💗 Book added! Welcome to the stacks.', 'success'); await load(true); } catch (error) { status('addBookStatus', 'Could not add book: ' + error.message, 'error'); } finally { btn.disabled = false; } });
             const adminCheck = await client.rpc('is_campus_admin');
-            if (adminCheck.error) { console.warn('Could not check Campus HQ access:', adminCheck.error); status('catalogStatus', 'Admin check failed: ' + adminCheck.error.message, 'error'); }
+            if (adminCheck.error) { console.warn('Could not check High Council access:', adminCheck.error); status('catalogStatus', 'Admin check failed: ' + adminCheck.error.message, 'error'); }
             isAdmin = !adminCheck.error && adminCheck.data === true;
             await load(true);
-        })().catch(error => { console.error(error); const n = document.getElementById('campusGateMessage'); if (n) n.textContent = 'Unable to open Campus Library: ' + error.message; });
+        })().catch(error => { console.error(error); const n = document.getElementById('campusGateMessage'); if (n) n.textContent = 'Unable to open Grand Library: ' + error.message; });
     </script>
+<script src="js/society.js"></script>
 </body>
 
 </html>

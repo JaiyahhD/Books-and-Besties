@@ -50,7 +50,7 @@
 
         if (button) button.disabled = true;
 
-        window.location.replace("locker.html");
+        window.location.replace("index.html");
       }
 
     } catch (error) {

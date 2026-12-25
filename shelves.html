@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#e86da8">
-    <title>My Bookshelves | Bestie University</title>
-    <link rel="icon" href="assets/logo.png">
+    <title>Literary Vault | The Bestie Society</title>
+    <link rel="icon" href="assets/society-crest.webp">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 
@@ -420,21 +420,24 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
     <div id="campusGate" class="auth">
-        <div class="panel"><img src="assets/logo.png" width="75" alt="Books & Besties logo">
+        <div class="panel"><img src="assets/society-crest.webp" width="75" alt="Books & Besties logo">
             <h2>📖 Shelf Check-In</h2>
-            <p id="campusGateMessage" role="status">Checking your Bestie University membership...</p><a
-                class="btn secondary" href="login.html">🎓 Campus Login</a>
+            <p id="campusGateMessage" role="status">Checking your The Bestie Society membership...</p><a
+                class="btn secondary" href="login.html">🎓 Enter the Society</a>
         </div>
     </div>
     <div id="campusContent" hidden>
-        <header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png"
-                    alt="Books & Besties logo"><span>BESTIE UNIVERSITY 🎓</span></a>
-            <nav aria-label="Campus navigation"><a href="index.html#home">Campus Quad</a><a href="locker.html">My
-                    Locker</a><a href="library.html">Campus Library</a><a class="active" href="shelves.html">My
+        <header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp"
+                    alt="Books & Besties logo"><span>THE BESTIE SOCIETY</span></a>
+            <nav aria-label="Campus navigation"><a href="index.html#home">Society Hall</a><a href="index.html">My
+                    Locker</a><a href="library.html">Grand Library</a><a class="active" href="shelves.html">My
                     Bookshelves</a></nav>
         </header>
         <section class="hero"><span class="eyebrow">✦ CAMPUS LIBRARY ✦</span>
@@ -448,7 +451,7 @@
             </div>
             <div class="links"><a class="btn secondary" href="library.html">📚 Browse the Catalog</a><a
                     class="btn light" href="monthly-crown.html">👑 Monthly Crown HQ</a><a class="btn light"
-                    href="locker.html">💌 My Locker</a></div>
+                    href="index.html">💌 My Locker</a></div>
             <div class="stats">
                 <div class="stat"><strong id="countWant">0</strong><span>WANT TO READ</span></div>
                 <div class="stat"><strong id="countCurrent">0</strong><span>CURRENTLY READING</span></div>
@@ -465,10 +468,10 @@
                                 <option value="">Search or load books...</option>
                             </select></label><label class="field"><span>Place on Shelf</span><select
                                 id="newShelfStatus">
-                                <option value="want_to_read">💌 Want to Read</option>
-                                <option value="currently_reading">📖 Currently Reading</option>
-                                <option value="completed">💅 Completed</option>
-                                <option value="dnf">🥀 DNF</option>
+                                <option value="want_to_read">The Unwritten</option>
+                                <option value="currently_reading">Under the Spell</option>
+                                <option value="completed">Spellbound</option>
+                                <option value="dnf">The Forsaken</option>
                             </select></label></div>
                     <div class="links"><button class="btn secondary" id="addShelfButton" type="submit">💗 Add to My
                             Bookshelves</button><a class="btn light" href="library.html">＋ Add Missing Book to
@@ -482,7 +485,7 @@
                         Books</button><button type="button" class="tab" data-filter="want_to_read">💌 Want to
                         Read</button><button type="button" class="tab" data-filter="currently_reading">📖 Currently
                         Reading</button><button type="button" class="tab" data-filter="completed">💅
-                        Completed</button><button type="button" class="tab" data-filter="dnf">🥀 DNF</button></div>
+                        Completed</button><button type="button" class="tab" data-filter="dnf">The Forsaken</button></div>
                 <p id="shelfMessage" class="status" role="status" aria-live="polite">Loading your collection...</p>
                 <div id="shelfGrid" class="grid"></div>
             </section>
@@ -500,7 +503,7 @@
             if (!result?.user || !result?.client) return;
             const client = result.client, userId = result.user.id;
             let rows = [], filter = 'all', catalog = [], catalogSeq = 0;
-            const statuses = { want_to_read: '💌 Want to Read', currently_reading: '📖 Currently Reading', completed: '💅 Completed', dnf: '🥀 DNF' };
+            const statuses = { want_to_read: 'The Unwritten', currently_reading: 'Under the Spell', completed: 'Spellbound', dnf: 'The Forsaken' };
             function msg(id, value, bad = false) { const el = $(id); el.textContent = value; el.className = 'status' + (bad ? ' error' : ''); }
             function node(tag, text, cls) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; }
             function field(title, input) { const l = node('label', undefined, 'field'); l.append(node('span', title), input); return l; }
@@ -520,6 +523,7 @@
             const selected = new URLSearchParams(location.search).get('book'); if (selected && /^[0-9a-f-]{36}$/i.test(selected)) { const { data } = await client.from('library_books').select('id,title,author').eq('id', selected).maybeSingle(); if (data) { if (!catalog.some(b => b.id === data.id)) $('bookChoice').add(new Option(`${data.title} — ${data.author}`, data.id)); $('bookChoice').value = data.id; $('addPanel').scrollIntoView({ block: 'start' }); } }
         })().catch(error => { console.error(error); const gate = document.getElementById('campusGateMessage'); if (gate) gate.textContent = 'Unable to open your bookshelves: ' + error.message; });
     </script>
+<script src="js/society.js"></script>
 </body>
 
 </html>

@@ -5,8 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="#e86da8">
-    <link rel="icon" href="assets/logo.png">
-    <title>Library Card | Bestie University</title>
+    <link rel="icon" href="assets/society-crest.webp">
+    <title>Bestie Keepsake | The Bestie Society</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 
@@ -541,22 +541,25 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
     <div id="campusGate" class="auth">
-        <div class="panel"><img src="assets/logo.png" width="75" alt="Books & Besties logo">
-            <h2>📚 Campus Library</h2>
-            <p id="campusGateMessage" role="status">Checking your Bestie University membership...</p><a
-                class="btn secondary" href="login.html">🎓 Campus Login</a>
+        <div class="panel"><img src="assets/society-crest.webp" width="75" alt="Books & Besties logo">
+            <h2>📚 Grand Library</h2>
+            <p id="campusGateMessage" role="status">Checking your The Bestie Society membership...</p><a
+                class="btn secondary" href="login.html">🎓 Enter the Society</a>
         </div>
     </div>
     <div id="campusContent" hidden>
-        <header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png"
-                    alt="Books & Besties logo"><span>BESTIE UNIVERSITY 🎓</span></a>
-            <nav aria-label="Campus navigation"><a href="index.html#home">Campus Quad</a><a href="library.html">Campus
-                    Library</a><a href="shelves.html">My Bookshelves</a><a href="journal.html">Reading Journal</a><a
-                    href="library-card.html">Library Card</a></nav>
+        <header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp"
+                    alt="Books & Besties logo"><span>THE BESTIE SOCIETY</span></a>
+            <nav aria-label="Campus navigation"><a href="index.html#home">Society Hall</a><a href="library.html">Campus
+                    Library</a><a href="shelves.html">Literary Vault</a><a href="journal.html">My Literary Grimoire</a><a
+                    href="library-card.html">Bestie Keepsake</a></nav>
         </header>
         <section class="hero"><span class="eyebrow">✦ CAMPUS LIBRARY · PHASE 6.3 ✦</span>
             <h1>LIBRARY IDENTITY</h1>
@@ -566,10 +569,10 @@
         <main class="wrap">
             <div class="notice">🎓 <strong>YOUR LIBRARY IDENTITY:</strong> Reading stats come from your saved shelves.
                 HQ badges come directly from verified campus administrator roles—not from editable profile text.</div>
-            <div class="links"><a class="btn secondary" href="journal.html">✍️ My Reading Journal</a><a
-                    class="btn light" href="shelves.html">📖 My Bookshelves</a></div>
+            <div class="links"><a class="btn secondary" href="journal.html">✍️ My My Literary Grimoire</a><a
+                    class="btn light" href="shelves.html">📖 Literary Vault</a></div>
             <section class="panel">
-                <h2>💗 My Library Card Settings</h2>
+                <h2>💗 My Bestie Keepsake Settings</h2>
                 <p>Choose whether approved Besties can view your library card. Your private notes and private reviews
                     are never shown.</p>
                 <form id="cardForm"><label class="field"><span>Favorite Genres (comma-separated)</span><input
@@ -584,7 +587,7 @@
                     <p id="cardMessage" role="status" class="status"></p>
                 </form>
             </section>
-            <section class="card-id" id="libraryCard"><span class="eyebrow">✦ OFFICIAL BESTIE UNIVERSITY LIBRARY CARD
+            <section class="card-id" id="libraryCard"><span class="eyebrow">✦ OFFICIAL THE BESTIE SOCIETY LIBRARY CARD
                     ✦</span>
                 <h2 id="cardName">Loading Bestie...</h2>
                 <div id="hqBadge" class="hq-badge" hidden>👑 HQ · CAMPUS ADMIN</div>
@@ -615,11 +618,12 @@
             'use strict'; const $ = id => document.getElementById(id); const result = await window.BB_CAMPUS_GUARD.protectPage({ level: 'approved', gateId: 'campusGate', contentId: 'campusContent', messageId: 'campusGateMessage' }); if (!result?.user || !result?.client) return; const client = result.client, uid = result.user.id; function node(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; } function message(id, text, bad = false) { $(id).textContent = text; $(id).className = bad ? 'status error' : 'status'; } function makeButton(label, fn, cls = 'light') { const b = node('button', label, 'btn ' + cls); b.type = 'button'; b.onclick = fn; return b; }
             const viewed = new URLSearchParams(location.search).get('user'); const isOther = !!viewed && viewed !== uid; const target = isOther ? viewed : uid; if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target)) { message('cardMessage', 'Invalid library card link.', true); return; }
             if (isOther) { $('cardForm').closest('.panel').hidden = true; $('copyCardLink').closest('.panel').hidden = true; }
-            async function loadCard() { const { data, error } = await client.rpc('get_library_card', { p_user_id: target }); if (error) { message('cardMessage', 'Unable to load card: ' + error.message, true); $('libraryCard').hidden = true; return; } if (!data) { message('cardMessage', 'This card is private or unavailable.', true); $('libraryCard').hidden = true; return; } $('libraryCard').hidden = false; $('cardName').textContent = data.display_name || 'Campus Bestie'; $('hqBadge').hidden = data.is_hq_admin !== true; $('cardTotal').textContent = data.total_books || 0; $('cardCompleted').textContent = data.completed_books || 0; $('cardReading').textContent = data.currently_reading || 0; $('cardGenresView').textContent = '📚 Favorite Genres: ' + (data.favorite_genres || 'Still discovering my favorites'); $('cardPersonalityView').textContent = '💗 ' + (data.reading_personality || 'Certified Book Bestie'); $('cardPrivacy').textContent = data.visibility === 'public' ? '💌 Public Library Card' : '🔒 Private Library Card'; if (!isOther) { $('cardGenres').value = data.favorite_genres || ''; $('cardPersonality').value = data.reading_personality || ''; $('cardVisibility').value = data.visibility || 'private'; } }
+            async function loadCard() { const { data, error } = await client.rpc('get_library_card', { p_user_id: target }); if (error) { message('cardMessage', 'Unable to load card: ' + error.message, true); $('libraryCard').hidden = true; return; } if (!data) { message('cardMessage', 'This card is private or unavailable.', true); $('libraryCard').hidden = true; return; } $('libraryCard').hidden = false; $('cardName').textContent = data.display_name || 'Campus Bestie'; $('hqBadge').hidden = data.is_hq_admin !== true; $('cardTotal').textContent = data.total_books || 0; $('cardCompleted').textContent = data.completed_books || 0; $('cardReading').textContent = data.currently_reading || 0; $('cardGenresView').textContent = '📚 Favorite Genres: ' + (data.favorite_genres || 'Still discovering my favorites'); $('cardPersonalityView').textContent = '💗 ' + (data.reading_personality || 'Certified Book Bestie'); $('cardPrivacy').textContent = data.visibility === 'public' ? '💌 Public Bestie Keepsake' : '🔒 Private Bestie Keepsake'; if (!isOther) { $('cardGenres').value = data.favorite_genres || ''; $('cardPersonality').value = data.reading_personality || ''; $('cardVisibility').value = data.visibility || 'private'; } }
             $('cardForm').addEventListener('submit', async e => { e.preventDefault(); const btn = $('cardSave'); btn.disabled = true; const { error } = await client.from('library_card_settings').upsert({ user_id: uid, favorite_genres: $('cardGenres').value.trim(), reading_personality: $('cardPersonality').value.trim(), visibility: $('cardVisibility').value, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); btn.disabled = false; if (error) { message('cardMessage', 'Could not save: ' + error.message, true); return; } message('cardMessage', '💗 Library identity saved!'); await loadCard(); });
             $('copyCardLink').onclick = async () => { const url = new URL('library-card.html', location.href); url.searchParams.set('user', uid); try { await navigator.clipboard.writeText(url.href); message('cardLinkMessage', '💌 Card link copied!'); } catch { message('cardLinkMessage', 'Your card link: ' + url.href); } };
             await loadCard();
         })().catch(e => { console.error(e); const n = document.getElementById('campusGateMessage'); if (n) n.textContent = 'Library card error: ' + e.message; });</script>
+<script src="js/society.js"></script>
 </body>
 
 </html>

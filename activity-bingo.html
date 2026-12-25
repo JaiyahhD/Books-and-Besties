@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f64fa1">
-<meta name="description" content="Play Reading Bingo at Bestie University.">
-<title>Reading Bingo | Bestie University</title>
-<link rel="icon" href="assets/logo.png">
+<meta name="description" content="Play Reading Bingo at The Bestie Society.">
+<title>Reading Bingo | The Bestie Society</title>
+<link rel="icon" href="assets/society-crest.webp">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&family=Pacifico&display=swap');
 :root{--pink:#f64fa1;--hot:#d92c82;--teal:#176e78;--ink:#382336;--cream:#fff8f5}
@@ -35,13 +35,16 @@ body.glam-themed .progress-fill,body.glam-themed .fill{background:linear-gradien
 body.glam-themed .pill{background:var(--glam-start)!important;color:var(--glam-text)!important}
 body.glam-themed .top{border-bottom-color:var(--glam-primary)!important}
 </style>
+<link rel="stylesheet" href="css/society.css">
+<link rel="icon" href="assets/society-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div id="campusGate" class="gate">
- <div class="panel"><h2>🎓 Bestie University</h2><p id="campusGateMessage" role="status">Verifying your campus membership…</p><div class="actions" style="justify-content:center"><a class="btn" href="login.html">Campus Login</a><a class="btn secondary" href="activities.html">Back to Activities</a></div></div>
+ <div class="panel"><h2>🎓 The Bestie Society</h2><p id="campusGateMessage" role="status">Verifying your campus membership…</p><div class="actions" style="justify-content:center"><a class="btn" href="login.html">Enter the Society</a><a class="btn secondary" href="activities.html">Back to Activities</a></div></div>
 </div>
 <div id="campusContent" hidden>
-<header class="top"><a class="brand" href="index.html#home"><img src="assets/logo.png" alt="Books & Besties logo"><span>BESTIE UNIVERSITY 🎓</span></a><nav><a href="activities.html">← Campus Activities</a><a href="locker.html">💗 Bestie Locker</a></nav></header>
+<header class="top"><a class="brand" href="index.html#home"><img src="assets/society-crest.webp" alt="Books & Besties logo"><span>THE BESTIE SOCIETY</span></a><nav><a href="activities.html">← Enchanted Quarters</a><a href="index.html">💗 Society Hall</a></nav></header>
 <section class="hero"><span class="eyebrow">✦ THE BESTIE PLAYGROUND ✦</span><h1 id="activityTitle">READING BINGO</h1><div class="script">Mark those squares, Bestie! ♡</div></section>
 <main class="wrap">
  <section class="panel"><h2>🎀 Your Bingo Adventure</h2><p id="activityDescription">Loading your activity…</p><div id="activityMeta" class="meta"></div><p id="activityInstructions" hidden></p><p id="activityStatus" class="status" role="status" aria-live="polite">💌 Loading your Bingo board…</p></section>
@@ -189,7 +192,7 @@ window.BB_APPLY_ACTIVITY_GLAM=function(config){
   }
 
   try {
-    if (!uuidPattern.test(activityId||'')) throw new Error('This Bingo link is missing a valid activity ID. Open it from Campus Activities.');
+    if (!uuidPattern.test(activityId||'')) throw new Error('This Bingo link is missing a valid activity ID. Open it from Enchanted Quarters.');
     if (!guard?.protectPage || !guard?.getClient) throw new Error('Campus membership verification is unavailable.');
     const access = await guard.protectPage({level:'approved',gateId:'campusGate',contentId:'campusContent',messageId:'campusGateMessage'});
     if (!access.allowed) return;
@@ -213,7 +216,7 @@ window.BB_APPLY_ACTIVITY_GLAM=function(config){
     mode = config.mode;
     prompts = config.prompts.map(p=>p.trim());
     $('activityTitle').textContent = activity.title || 'Reading Bingo';
-    document.title = (activity.title || 'Reading Bingo')+' | Bestie University';
+    document.title = (activity.title || 'Reading Bingo')+' | The Bestie Society';
     $('activityDescription').textContent = activity.description || 'Complete the reading prompts to fill your Bingo board!';
     if (config.instructions) {$('activityInstructions').hidden=false;$('activityInstructions').textContent='📜 HOW TO PLAY\n'+String(config.instructions);}
     const meta = $('activityMeta');
@@ -245,5 +248,6 @@ window.BB_APPLY_ACTIVITY_GLAM=function(config){
   }
 })();
 </script>
+<script src="js/society.js"></script>
 </body>
 </html>
