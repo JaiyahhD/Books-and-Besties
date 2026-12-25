@@ -821,3 +821,24 @@ body[data-bb-frame=rose] .bbs-avatar{outline-color:#e78aaf}body[data-bb-frame=mi
 #shelfPagination{justify-content:center;align-items:center;margin-top:15px}
 
 #society-main .bb-footer{flex-wrap:wrap}.bb-policy-links{display:flex;flex-wrap:wrap;gap:6px 15px;align-items:center;justify-content:center}.bb-policy-links a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600}.bb-policy-legacy{padding:18px;text-align:center;color:#751c4b;font-size:12px}
+
+/* Monthly Crown: sealed official snapshots, never live rival stats. */
+.bb-crown-reveal{background:radial-gradient(ellipse at 10% 0%,#63354666,transparent 60%),linear-gradient(155deg,#30172e,#21192d);color:#fdf1e7;border:1px solid #c9a365;border-radius:16px;padding:18px;box-shadow:inset 0 0 0 2px #d4ae7b24}
+.bb-crown-reveal>.bb-kicker,.bb-crown-reveal .bb-kicker{color:#e3c28e;text-align:center;letter-spacing:1.4px}
+.bb-crown-reveal h3{font:700 clamp(22px,3vw,30px)/1.2 Georgia,serif;color:#f7e4be;text-align:center;margin:5px 0 7px}
+.bb-crown-reveal p{color:#f6dce8;text-align:center;font-size:13px}
+.bb-crown-reveal .bb-reveal-date{color:#e1bc89;font-size:12px;text-align:center;margin:7px 0}
+.bb-reveal-standings{display:grid;gap:12px;margin:16px 0}
+.bb-reveal-team{border-bottom:1px solid #e3b98233;padding:0 0 11px}
+.bb-reveal-team-heading{display:flex;align-items:center;gap:10px}
+.bb-reveal-rank{color:#e3c28e;font:700 18px Georgia,serif}
+.bb-reveal-team-heading>div{flex:1;min-width:0}.bb-reveal-team-heading small{display:block;font-weight:400;color:#e8c6d7;font-size:10px}
+.bb-reveal-team-heading>b{text-align:right;color:#f7e4be;white-space:nowrap}
+.bb-reveal-bar{height:5px;border-radius:99px;background:#4b3148;margin-top:8px;overflow:hidden}.bb-reveal-bar i{height:100%;display:block;border-radius:99px}
+.bb-reveal-next{padding-top:13px;border-top:1px solid #e3b98240;margin-top:15px}
+.bb-reveal-clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center}
+.bb-reveal-clock>div{background:#5d37555c;border:1px solid #d2a87335;border-radius:8px;padding:8px 2px}
+.bb-reveal-clock strong{display:block;font:700 clamp(19px,3vw,28px)/1.2 Georgia,serif;color:#ffedcc;font-variant-numeric:tabular-nums}
+.bb-reveal-clock small{color:#e6c89c;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
+.bb-reveal-wait{grid-column:1/-1}.bb-reveal-reminder{font-family:Georgia,serif;font-style:italic;margin:12px 0 0}
+@media(max-width:480px){.bb-crown-reveal{padding:13px}.bb-reveal-team-heading{gap:6px}.bb-reveal-team-heading>b{font-size:13px}}
