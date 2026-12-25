@@ -4,10 +4,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname,'../js/society-connections.js'),'utf8');
 
-function setup({ flags={discord:true,facebook:false}, profile='approved', userId='existing-id', identities=['email','discord'], flow=null, error=null }={}){
+function setup({ flags={discord:true,facebook:false}, profile='approved', membershipMode='suspended', userId='existing-id', identities=['email','discord'], flow=null, error=null }={}){
   const state={ signouts:[], redirects:[], calls:[], storage:new Map(), history:[], lookups:[] };
   if(flow)state.storage.set('bb-oauth-flow',JSON.stringify(flow));
   const client={
+    rpc:async()=>({data:membershipMode,error:null}),
     from(table){return {select(){if(table==='society_oauth_options')return Promise.resolve({data:Object.entries(flags).map(([provider,enabled])=>({provider,enabled}))});return {eq(key,id){state.lookups.push([table,key,id]);return {maybeSingle:async()=>({data:profile?{id:userId,membership_status:profile}:null})}}}}}},
     auth:{
       getSession:async()=>({data:{session:{}}}),
@@ -33,3 +34,6 @@ test('Mismatched account link is refused without loading member data',async()=>{
 test('Missing, declined or suspended membership never grants entry',async()=>{for(const profile of [null,'declined','suspended']){const {api,root,state}=setup({profile,flow:{mode:'signin',provider:'discord'}});await api.callback(root);assert.equal(state.signouts.length,1);assert.equal(state.redirects.length,0)}});
 test('Provider absent from returned account cannot count as a successful link',async()=>{const {api,root,state}=setup({identities:['email'],flow:{mode:'link',provider:'discord',expectedUser:'existing-id'}});await api.callback(root);assert.match(root.innerHTML,/not connected/);assert.equal(state.redirects.length,0);assert.equal(state.signouts.length,0)});
 test('Direct callback without an active OAuth request does not enter or sign out existing session',async()=>{const {api,root,state}=setup();await api.callback(root);assert.match(root.innerHTML,/No active social sign-in request/);assert.equal(state.redirects.length,0);assert.equal(state.signouts.length,0)});
+
+test('Paused Discord member signs in only to the personal bookshelf',async()=>{const {api,root,state}=setup({profile:'suspended',membershipMode:'paused',flow:{mode:'signin',provider:'discord'}});await api.callback(root);assert.deepEqual(state.redirects,['society-bookshelf.html']);assert.equal(state.signouts.length,0)});
+test('Revoked Discord member sees notice and is signed out',async()=>{const {api,root,state}=setup({profile:'suspended',membershipMode:'revoked',flow:{mode:'signin',provider:'discord'}});await api.callback(root);assert.match(root.innerHTML,/no longer active/);assert.equal(state.signouts.length,1);assert.equal(state.redirects.length,0)});

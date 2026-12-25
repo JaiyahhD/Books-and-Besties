@@ -50,6 +50,11 @@ async function callback(root){
    await client.auth.signOut({scope:"local"});sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);
    root.innerHTML='<h1>Welcome, future Bestie!</h1><p role="status">Your membership request is awaiting High Council approval. Once approved, return and enter using the same connected provider.</p><a class="bb-btn" href="index.html">Back to Society Hall</a>';return;
   }
+  if(!p.error&&p.data?.membership_status==="suspended"){
+   let mode="suspended";try{const state=await client.rpc("society_my_membership_state");if(!state.error&&state.data)mode=state.data;}catch{}
+   if(mode==="paused"){sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);location.replace("society-bookshelf.html");return;}
+   await client.auth.signOut({scope:"local"});fail(mode==="revoked"?"Your membership is no longer active. Contact HQ.":"Your membership is currently suspended. Contact HQ.");return;
+  }
   if(p.error||!p.data||p.data.membership_status!=="approved"){await client.auth.signOut({scope:"local"});fail(p.data?.membership_status==="suspended"?"Your membership is currently suspended. Contact HQ.":"This sign-in was not linked to an approved Bestie profile. Use your original account to link the provider, or contact HQ if you are new.");return}
   sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);
   location.replace(flow.mode==="link"?"society-dossier.html":"index.html");

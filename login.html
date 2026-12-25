@@ -229,15 +229,12 @@
           }
 
           if (profile.membership_status === "suspended") {
+            const state=await client.rpc("society_my_membership_state");
+            if(!state.error&&state.data==="paused"){
+              window.location.replace("society-bookshelf.html");return;
+            }
             await client.auth.signOut();
-
-            showMessage(
-              "Your Society access is currently suspended. " +
-              "Please contact an administrator.",
-              "error"
-            );
-
-            return;
+            showMessage(!state.error&&state.data==="revoked"?"Your membership is no longer active. Please contact HQ.":"Your Society access is currently suspended. Please contact HQ.","error");return;
           }
 
           if (profile.membership_status !== "approved") {

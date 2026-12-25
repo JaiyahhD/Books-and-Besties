@@ -22,6 +22,7 @@
 
   const VALID_LEVELS = [
     "approved",
+    "library",
     "honors",
     "staff",
     "admin"
@@ -91,13 +92,21 @@
       throw profileError;
     }
 
+    let membershipState=profile?.membership_status;
+    if(membershipState==="suspended"){
+      const state=await supabaseClient.rpc("society_my_membership_state");
+      if(!state.error&&state.data)membershipState=state.data;
+    }
+    if(level==="library"&&["approved","paused"].includes(membershipState)){
+      return {allowed:true,reason:membershipState,user,profile,client:supabaseClient,membershipState};
+    }
     if (
       !profile ||
       profile.membership_status !== "approved"
     ) {
       return {
         allowed: false,
-        reason: "not_approved",
+        reason: ["paused","suspended","revoked"].includes(membershipState)?membershipState:"not_approved",
         user,
         profile,
         client: supabaseClient
@@ -171,6 +180,9 @@
       signed_out:
         "🎓 Please sign in to enter this campus space.",
 
+      paused: "Your membership is paused. Your personal collection and Grand Library are still available.",
+      suspended: "Your membership is suspended. Contact the High Council.",
+      revoked: "Your membership is no longer active. Contact the High Council.",
       not_approved:
         "💌 Your campus membership must be approved before you can enter.",
 
@@ -244,3 +256,4 @@
   };
 
 })();
+

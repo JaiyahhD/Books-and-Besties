@@ -445,8 +445,9 @@
             'use strict';
             const $ = id => document.getElementById(id); const guard = window.BB_CAMPUS_GUARD;
             if (!guard?.protectPage) { $('campusGateMessage').textContent = 'Campus access is unavailable. Check your campus scripts.'; return; }
-            const result = await guard.protectPage({ level: 'approved', gateId: 'campusGate', contentId: 'campusContent', messageId: 'campusGateMessage' });
-            if (!result?.user || !result?.client) return;
+            const result = await guard.protectPage({ level: 'library', gateId: 'campusGate', contentId: 'campusContent', messageId: 'campusGateMessage' });
+            if (!result?.allowed || !result?.user || !result?.client) return;
+            if(result.membershipState==="paused") $("addBookForm").hidden=true;
             const client = result.client; const pageSize = 24; let offset = 0, loading = false, more = true, isAdmin = false, isStaff = false;
             const status = (id, message, cls = '') => { const node = $(id); node.textContent = message; node.className = 'status ' + cls; };
             const coverOk = url => { try { const u = new URL(url); return u.protocol === 'https:'; } catch { return false; } };
