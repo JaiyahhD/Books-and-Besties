@@ -54,18 +54,58 @@ async function vault(c){
 async function council(c){
  if(!c.protectedPage(true))return;
  const {client,main,intro,footer,link,external}=c;
- main.innerHTML=intro("The High Council","Manage the Society without leaving your workspace.","Authorized staff")+'<div id="council-functional"></div>'+footer();
+ main.innerHTML=intro("The High Council","Manage the Society without leaving your workspace.",c.staff?.role_label||"Authorized HQ")+'<div id="council-functional"></div>'+footer();
  const allows={};await Promise.all(["editions","activities","crown","treasury","fulfillment"].map(async scope=>{const r=await client.rpc("society_manage",{p_scope:scope});allows[scope]=!r.error&&r.data===true}));
- const available=[["Overview","overview",true],["Monthly Editions","editions",allows.editions],["Enchanted Quarters","activities",allows.activities],["Monthly Crown","crown",allows.crown],["Royal Treasury","treasury",allows.treasury],["Redemption Desk","fulfillment",allows.fulfillment]].filter(x=>x[2]);
+ const available=[["Overview","overview",true],["Monthly Editions","editions",allows.editions],["Enchanted Quarters","activities",allows.activities],["Monthly Crown","crown",allows.crown],["Royal Treasury","treasury",allows.treasury],["Redemption Desk","fulfillment",allows.fulfillment],["Role Desk","roles",c.staff?.is_founder===true]].filter(x=>x[2]);
  tabs(c.$("council-functional"),available.map(x=>x[0]),async(i,panel)=>{
- switch(available[i][1]){case"overview":panel.innerHTML='<div class="bb-cards">'+[["Membership","Existing members and admissions","campus-hq.html#hq-members"],["Editorial Desk","Books and moderation","library-review.html"],["Communications","Announcements and notices","campus-hq.html#hq-communications"],["Staff Management","Existing access controls","campus-hq.html#hq-staff-management"]].filter(x=>x[0]!=="Staff Management"||c.staff?.role==="admin").map(x=>c.tile(x[0],x[1],x[2],"Manage")).join("")+'<article class="bb-card"><h3>Book of Dates</h3><p>All existing recurring calendar events remain in your scheduling app.</p>'+external("https://bbcampushq.netlify.app/","Open existing calendar")+'</article></div>'+(!Object.values(allows).some(Boolean)?'<p class="bb-empty bb-section">The new functional database has not been activated, or your account has not been granted a functional section. Existing HQ tools remain available.</p>':'');break;
+ switch(available[i][1]){case"overview":panel.innerHTML='<div class="bb-cards">'+[["Membership","Existing members and admissions","campus-hq.html#hq-members"],["Editorial Desk","Books and moderation","library-review.html"],["Communications","Announcements and notices","campus-hq.html#hq-communications"]].map(x=>c.tile(x[0],x[1],x[2],"Manage")).join("")+'<article class="bb-card"><h3>Book of Dates</h3><p>All existing recurring calendar events remain in your scheduling app.</p>'+external("https://bbcampushq.netlify.app/","Open existing calendar")+'</article></div>'+(!Object.values(allows).some(Boolean)?'<p class="bb-empty bb-section">The new functional database has not been activated, or your account has not been granted a functional section. Existing HQ tools remain available.</p>':'');break;
  case"editions":await editions(c,panel);break;
  case"activities":await schedule(c,panel);break;
  case"crown":await crownHQ(c,panel);break;
  case"treasury":await treasury(c,panel);break;
  case"fulfillment":await fulfillment(c,panel);break;
+ case"roles":await roleDesk(c,panel);break;
  }
  });
+}
+async function roleDesk(c,panel){
+ const {client}=c;
+ const founder=await client.rpc("society_is_founder");
+ if(founder.error||founder.data!==true){panel.innerHTML='<p class="bb-empty">Only the Society Founder can manage staff roles.</p>';return}
+ const roleText={founder:"Founder",admin:"Senior HQ",moderator:"Moderator",member:"Bestie"};
+ const scopes=[["editions","Monthly Editions"],["activities","Enchanted Quarters"],["crown","Monthly Crown"],["treasury","Royal Treasury"],["fulfillment","Redemption Desk (shipping information)"]];
+ let roleLabels=requireData(await client.from("society_role_labels").select("role_key,label"));
+ const labels=()=>Object.fromEntries(roleLabels.map(x=>[x.role_key,x.label]));
+ panel.innerHTML='<div class="bb-role-grid"></div><section class="bb-card bb-section"><div class="bb-section-head"><h2>Role Desk</h2><span class="bb-tag">Founder only</span></div><p>Everyone on staff remains part of HQ. Promote existing approved Besties without changing their login, and assign limited permissions to Society Keepers.</p><div class="bb-form-grid"><label class="bb-field">Find a Bestie<input type="search" class="bb-input" id="role-search" placeholder="Search member name"></label><label class="bb-field">View<select id="role-filter" class="bb-input"><option value="all">All accounts</option><option value="staff">HQ only</option><option value="member">Besties only</option></select></label></div><div id="role-roster" class="bb-list bb-scroll-list"></div><div class="bb-section-head"><button id="roles-prev" class="bb-btn light">Previous</button><button id="roles-next" class="bb-btn light">Next</button></div><p id="role-status" role="status"></p></section><section class="bb-card bb-section"><details><summary><strong>Customize role titles</strong></summary><form class="bb-list" id="role-label-form">'+field("Founder title","founder","text",true,labels().founder,'maxlength=50')+field("Senior HQ title","admin","text",true,labels().admin,'maxlength=50')+field("Moderator title","moderator","text",true,labels().moderator,'maxlength=50')+submit("Save title labels")+'</form></details></section>';
+ const grid=panel.querySelector(".bb-role-grid"),roster=q(panel,"role-roster"),search=q(panel,"role-search"),filter=q(panel,"role-filter"),status=q(panel,"role-status"),prev=q(panel,"roles-prev"),next=q(panel,"roles-next");
+ function roleCards(){const l=labels();grid.innerHTML=[["✦",l.founder,"Founder · Role Desk and all Society operations"],["♛",l.admin,"Senior HQ · Editions, activities, Crown and treasury"],["❦",l.moderator,"Moderator · Assigned Society permissions"]].map(([g,n,d])=>'<article class="bb-card bb-role-card"><div class="bb-glyph">'+g+'</div><h3>'+safe(n)+'</h3><p>'+safe(d)+'</p></article>').join("")}
+ let offset=0,version=0,timeout;const size=50;
+ async function fetchRows(){const v=++version;prev.disabled=true;next.disabled=true;msg(status,"Loading members…");
+  try{const rows=requireData(await client.rpc("society_role_desk",{p_search:search.value.trim(),p_limit:size,p_offset:offset}));if(v!==version)return;
+   const visible=rows.filter(r=>filter.value==="all"||filter.value==="staff"&&r.role!=="member"||filter.value==="member"&&r.role==="member");
+   roster.innerHTML=visible.map(r=>'<article class="bb-role-row"><div class="bb-role-avatar">'+safe(String(r.display_name||"B").charAt(0).toUpperCase())+'</div><div class="bb-role-meta"><strong>'+safe(r.display_name)+'</strong><p>'+safe(r.label||roleText[r.role])+' · '+safe(r.membership_status)+'</p><small>'+safe((r.scopes||[]).map(k=>scopes.find(s=>s[0]===k)?.[1]||k).join(" · "))+'</small></div>'+(r.role==="founder"?'<span class="bb-tag">Protected</span>':'<button class="bb-btn light" data-role-edit="'+r.id+'">Manage</button>')+'</article>').join("")||'<p class="bb-empty">No matching accounts on this page.</p>';
+   roster.querySelectorAll("[data-role-edit]").forEach(b=>b.onclick=()=>edit(visible.find(r=>r.id===b.dataset.roleEdit)));
+   prev.disabled=offset===0;next.disabled=rows.length<size;msg(status,visible.length+" matching accounts on this page.");
+  }catch(e){if(v===version)showError(status,e)}
+ }
+ function edit(r){
+  const d=openDialog("Manage "+r.display_name,'<p>Existing account and reading history will stay intact. '+(r.membership_status!=="approved"?"This account must be approved before promotion.":"")+'</p><form class="bb-list">'+select("Role","role",[["member","Bestie (no HQ role)"],["admin",labels().admin+" · Senior HQ"],["moderator",labels().moderator+" · Moderator"]],r.role)+ '<div id="scope-controls">'+scopes.map(([key,title])=>'<label class="bb-role-check"><input type="checkbox" name="scopes" value="'+key+'" '+((r.scopes||[]).includes(key)?"checked":"")+'><span>'+safe(title)+'</span></label>').join("")+'</div><p id="role-explanation"></p>'+submit("Save role and permissions")+'</form>');
+  const f=d.querySelector("form"),explanation=q(d,"role-explanation"),checks=[...f.querySelectorAll('[name="scopes"]')];
+  let lastRole=r.role;function toggle(){const val=f.elements.role.value;for(const input of checks){if(lastRole==="admin"&&val==="moderator"&&input.value!=="fulfillment")input.checked=false;
+   input.disabled=val==="member"||(val==="admin"&&input.value!=="fulfillment");
+   if(val==="admin"&&input.value!=="fulfillment")input.checked=true;
+   else if(val==="member")input.checked=false;
+  }explanation.textContent=val==="admin"?"Senior HQ automatically receives the four operational permissions. Shipping information still requires explicit permission.":val==="moderator"?"Choose which new High Council tools this Keeper can access. Older membership, editorial and communications tools retain their existing staff rules.":"Remove HQ access only; the account and content stay unchanged.";}
+  f.elements.role.onchange=()=>{toggle();lastRole=f.elements.role.value;};toggle();
+  bindForm(d,async(data,form,result)=>{const role=data.get("role");if(role!=="member"&&r.membership_status!=="approved")throw Error("Approve the member first.");const chosen=role==="member"?[]:checks.filter(x=>x.checked&&!x.disabled).map(x=>x.value);
+    requireData(await client.rpc("society_set_staff_role",{p_user:r.id,p_role:role,p_scopes:chosen}));d.close();await fetchRows();msg(status,"Role and permissions saved for "+r.display_name+".");});
+ }
+ search.oninput=()=>{offset=0;clearTimeout(timeout);timeout=setTimeout(fetchRows,250)};
+ filter.onchange=()=>{offset=0;fetchRows()};
+ prev.onclick=()=>{offset=Math.max(0,offset-size);fetchRows()};
+ next.onclick=()=>{offset+=size;fetchRows()};
+ bindForm(q(panel,"role-label-form").parentElement,async(f,form,result)=>{requireData(await client.rpc("society_set_role_labels",{p_founder:f.get("founder"),p_admin:f.get("admin"),p_moderator:f.get("moderator")}));roleLabels=requireData(await client.from("society_role_labels").select("role_key,label"));roleCards();await fetchRows();msg(result,"Titles saved for everyone. Refresh to see your new title in the sidebar.");});
+ roleCards();await fetchRows();
 }
 async function editions(c,panel){
  const {client,edition}=c;

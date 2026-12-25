@@ -175,3 +175,18 @@ body[data-bb-frame=emerald] .bb-member-avatar{outline-color:#558e75}
 @media(max-width:560px){.bb-form-grid{grid-template-columns:1fr}.bb-dialog{padding:15px}.bb-board-zoom{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bb-result-banner{margin:12px auto;padding:16px;max-width:1100px;border:1px solid var(--bb-gold);border-radius:15px;background:#fff6ef;color:var(--bb-berry);text-align:center}
 .bb-result-banner .bb-btn{display:inline-block;padding:9px 15px;background:#7f174c;color:white;border-radius:99px;text-decoration:none}
+
+/* High Council role hierarchy */
+.bb-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.bb-role-card{border-top:3px solid var(--bb-gold)!important}
+.bb-role-card h3{font-family:var(--bb-serif);font-size:20px;color:var(--bb-berry);margin:8px 0}
+.bb-role-card p{font-size:13px}
+.bb-role-row{display:flex;align-items:center;gap:12px;padding:12px 5px;border-bottom:1px solid var(--bb-line)}
+.bb-role-avatar{flex-shrink:0;width:41px;height:41px;display:grid;place-items:center;border:1px solid var(--bb-gold);border-radius:50%;color:#fff7ee;background:linear-gradient(145deg,#70214b,#39233f);font:21px Georgia,serif}
+.bb-role-meta{min-width:0;flex:1}
+.bb-role-meta p{margin:3px 0;font-size:12px;color:var(--bb-muted)}
+.bb-role-meta small{font-size:11px;color:var(--bb-berry)}
+.bb-role-check{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--bb-line)}
+.bb-role-check input[type=checkbox]{width:auto}
+.bbs-role-label{display:block;font-size:9px;line-height:1.2;font-weight:600;color:#7f174c;margin-top:3px}
+@media(max-width:650px){.bb-role-grid{grid-template-columns:1fr}.bb-role-row{gap:7px}.bb-role-row .bb-btn{font-size:11px;padding:6px 9px}}

@@ -49,3 +49,20 @@ RPCs show only permitted current scores, schedule cadence, 26-letter rounds,
 wallet duplicate requests/concurrent stock decisions, caps, shipping
 permissions, journal privacy and mobile layouts. Never deploy the branch to
 production until these tests are satisfactory.
+
+## Role Desk upgrade (after main activation)
+Run 20270102_society_role_desk.sql once after the functional database is installed.
+The database owner must separately invoke society_bootstrap_founder with the
+verified founder's existing member UUID. No member IDs live in this repository.
+The founder account remains a campus admin and receives an explicit fulfillment
+scope. The founder is protected against removal. The three title labels are
+editable and do not control security. Other approved members can be promoted
+in High Council → Role Desk, retaining their current accounts, books and history.
+
+After founder bootstrap, authenticated staff role mutations (including old staff
+promotion paths) require founder authorization. Older service-role staff invite
+acceptance is not a supported promotion path after this upgrade; promote an
+approved member in the Role Desk instead. Other legacy HQ tools still follow
+their original membership/moderator policies. The Role Desk's scope checkboxes
+enforce access for the new Editions, Activities, Crown, Treasury and Fulfillment
+tools. Give fulfillment explicitly only to approved trusted staff.
