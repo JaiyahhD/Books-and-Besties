@@ -47,3 +47,11 @@ has been completed.
    Facebook/Discord identity linking without creating duplicate existing accounts.
 7. Integrate the event calendar only after the separately stored recurring events
    are backed up. Complete first-login induction, PWA installation and mobile QA.
+
+## Functional batch (second commit)
+January's confirmed Society Selection, Immortal Dark, is now in the homepage and
+the proposed Editions table. New High Council functional tabs and member Vault,
+Team Chambers, activity archives, and crests use the proposed backend in
+`supabase/proposed/`. Read that directory's README first. No database writes
+have been made. Use the read-only preflight and verified test project before
+running the migration or privacy gate; the old starter schema must not be run.

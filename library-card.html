@@ -623,7 +623,7 @@
             $('copyCardLink').onclick = async () => { const url = new URL('library-card.html', location.href); url.searchParams.set('user', uid); try { await navigator.clipboard.writeText(url.href); message('cardLinkMessage', '💌 Card link copied!'); } catch { message('cardLinkMessage', 'Your card link: ' + url.href); } };
             await loadCard();
         })().catch(e => { console.error(e); const n = document.getElementById('campusGateMessage'); if (n) n.textContent = 'Library card error: ' + e.message; });</script>
-<script src="js/society.js"></script>
+<script src="js/society-functions.js"></script><script src="js/society.js"></script>
 </body>
 
 </html>

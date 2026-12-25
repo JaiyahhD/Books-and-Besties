@@ -523,7 +523,7 @@
             const selected = new URLSearchParams(location.search).get('book'); if (selected && /^[0-9a-f-]{36}$/i.test(selected)) { const { data } = await client.from('library_books').select('id,title,author').eq('id', selected).maybeSingle(); if (data) { if (!catalog.some(b => b.id === data.id)) $('bookChoice').add(new Option(`${data.title} — ${data.author}`, data.id)); $('bookChoice').value = data.id; $('addPanel').scrollIntoView({ block: 'start' }); } }
         })().catch(error => { console.error(error); const gate = document.getElementById('campusGateMessage'); if (gate) gate.textContent = 'Unable to open your bookshelves: ' + error.message; });
     </script>
-<script src="js/society.js"></script>
+<script src="js/society-functions.js"></script><script src="js/society.js"></script>
 </body>
 
 </html>

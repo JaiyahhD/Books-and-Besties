@@ -91,6 +91,6 @@ playable=validWindow();$('gameLayout').hidden=false;await loadEntries();status(p
 }catch(err){console.error('Alphabet Rush initialization:',err);const msg='⚠️ '+errorText(err);if(!$('campusContent').hidden)status(msg);else $('campusGateMessage').textContent=msg;}
 })();
 </script>
-<script src="js/society.js"></script>
+<script src="js/society-functions.js"></script><script src="js/society.js"></script>
 </body>
 </html>
