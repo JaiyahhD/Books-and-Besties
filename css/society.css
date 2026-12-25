@@ -774,3 +774,19 @@ body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important
 #society-main .bb-reading-support p{margin:5px 0 0}
 #society-main .bb-calendar-frame.bb-calendar-auto{height:1100px;min-height:480px;max-height:none}
 @media(max-width:650px){#society-main .bb-reading-support,#society-main .bb-team-leader-ribbon{flex-wrap:wrap}#society-main .bb-calendar-frame.bb-calendar-auto{height:1200px}}
+
+/* Crown team links stay grouped behind a separate accessible chevron. */
+#bbs-sidebar .bbs-crown-group{min-width:0;display:grid;gap:3px}
+#bbs-sidebar .bbs-crown-heading{display:flex;align-items:center;gap:4px;min-width:0}
+#bbs-sidebar .bbs-crown-heading>a{flex:1;min-width:0}
+#bbs-sidebar .bbs-crown-toggle{flex:0 0 27px;border:1px solid #bb8d655c;background:#ffffff09;color:#f8dab0;border-radius:8px;min-height:36px;cursor:pointer;display:grid;place-items:center;font-size:19px;line-height:1;padding:0}
+#bbs-sidebar .bbs-crown-toggle span{transition:transform .15s}
+#bbs-sidebar .bbs-crown-toggle[aria-expanded="true"] span{transform:rotate(180deg)}
+#bbs-sidebar .bbs-crown-toggle:focus-visible{outline:2px solid #f6d0a0;outline-offset:2px}
+#bbs-sidebar .bbs-crown-submenu{display:grid;gap:3px;min-width:0}
+#bbs-sidebar .bbs-crown-submenu[hidden]{display:none!important}
+#society-main .bb-oauth-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+#society-main #society-oauth-home .bb-oauth-btn{width:100%;flex-wrap:wrap;font-size:12px;padding:5px}
+#society-main #society-oauth-home .bb-oauth-btn small{font-size:9px}
+#society-main #society-oauth-home .bb-oauth-hint{font-size:10.5px}
+@media(min-width:851px){.society-collapsed #bbs-sidebar .bbs-crown-heading{flex-direction:column;gap:2px}.society-collapsed #bbs-sidebar .bbs-crown-heading>a{width:100%}.society-collapsed #bbs-sidebar .bbs-crown-toggle{min-height:24px;width:100%;flex-basis:auto}}

@@ -109,7 +109,7 @@
           Request to Join the Society
         </button>
 
-      </form><p class="bb-oauth-hint">Already a Bestie? <a href="login.html">Enter the Society</a> with your existing sign-in. After approval, you can connect optional social sign-ins in your Society Dossier.</p>
+      </form><div id="society-oauth-signup" hidden></div><p class="bb-oauth-hint">Already a Bestie? <a href="login.html">Enter the Society</a> with your existing sign-in. After approval, you can connect optional social sign-ins in your Society Dossier.</p>
 
       <div class="admissions-footer">
         Already a Bestie?
@@ -298,6 +298,7 @@
 </script>
 
 
+<script src="js/society-connections.js"></script><script>window.BB_SOCIETY_CONNECT.renderLogin(document.getElementById("society-oauth-signup"),{mode:"signup"}).catch(()=>{});</script>
 </body>
 </html>
 

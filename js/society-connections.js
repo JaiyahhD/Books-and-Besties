@@ -8,14 +8,14 @@ const scopes=p=>p==="facebook"?"email":"identify email";
 function makeClient(){const c=window.BB_CONFIG;if(!window.supabase||!c?.SUPABASE_URL||!c?.SUPABASE_ANON_KEY)throw Error("Sign-in service unavailable.");return window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY)}
 async function enabled(client){const r=await client.from("society_oauth_options").select("provider,enabled");return r.error?{}:Object.fromEntries((r.data||[]).map(x=>[x.provider,x.enabled===true]))}
 function status(el,message,error=false){el.textContent=message;el.classList.toggle("bb-error",error)}
-async function signIn(client,provider,el,button){
- button.disabled=true;try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode:"signin"}));const r=await client.auth.signInWithOAuth({provider,options:{scopes:scopes(provider),redirectTo:dest()}});if(r.error)throw r.error;}
+async function signIn(client,provider,el,button,mode="signin"){
+ button.disabled=true;try{sessionStorage.setItem("bb-oauth-flow",JSON.stringify({mode}));const r=await client.auth.signInWithOAuth({provider,options:{scopes:scopes(provider),redirectTo:dest()}});if(r.error)throw r.error;}
  catch(err){sessionStorage.removeItem("bb-oauth-flow");status(el,err.message||"This provider is unavailable. You can still use your existing sign-in.",true);button.disabled=false}
 }
-async function renderLogin(root){
- if(!root)return;let client;try{client=makeClient()}catch{return;}const flags=await enabled(client),visible=Object.keys(providers).filter(p=>flags[p]);if(!visible.length)return;
- root.hidden=false;root.innerHTML='<div class="bb-oauth-divider"><span>or enter with</span></div><div class="bb-oauth-buttons">'+visible.map(p=>'<button type="button" class="bb-oauth-btn bb-oauth-'+p+'" data-provider="'+p+'"><span aria-hidden="true">'+(p==="facebook"?"f":"✦")+'</span>Continue with '+providers[p]+'</button>').join("")+'</div><p class="bb-oauth-hint">Already a Bestie? To protect your account, sign in with your existing email first and connect your preferred provider in Society Dossier.</p><p class="bb-oauth-status" role="status"></p>';
- root.querySelectorAll("[data-provider]").forEach(b=>b.onclick=()=>signIn(client,b.dataset.provider,root.querySelector("[role=status]"),b));
+async function renderLogin(root,{mode="signin",client:existingClient=null}={}){
+ if(!root)return;let client;try{client=existingClient||makeClient()}catch{return;}const flags=await enabled(client),signup=mode==="signup",home=mode==="home";
+ root.hidden=false;root.innerHTML='<div class="bb-oauth-divider"><span>'+(signup?"or join with":home?"or enter / join with":"or enter with")+'</span></div><div class="bb-oauth-buttons">'+Object.entries(providers).map(([p,label])=>'<button type="button" class="bb-oauth-btn bb-oauth-'+p+'" data-provider="'+p+'" '+(!flags[p]?'disabled title="Awaiting HQ provider setup"':'')+'><span aria-hidden="true">'+(p==="facebook"?"f":"✦")+'</span>'+(signup?"Join with ":"Continue with ")+label+(!flags[p]?'<small>Coming soon</small>':'')+'</button>').join("")+'</div><p class="bb-oauth-hint">'+(Object.values(flags).some(Boolean)?(signup||home?"New Besties still require HQ membership approval. ":"")+"Already a Bestie? Link your provider in Society Dossier first to keep your existing account.":"Social sign-ins are awaiting HQ setup. Email and password remain available.")+'</p><p class="bb-oauth-status" role="status"></p>';
+ root.querySelectorAll("[data-provider]:not([disabled])").forEach(b=>b.onclick=()=>signIn(client,b.dataset.provider,root.querySelector("[role=status]"),b,signup||home?"signup":"signin"));
 }
 async function renderConnections(client,user,root){
  const [flags,auth]=await Promise.all([enabled(client),client.auth.getUser()]);
@@ -31,7 +31,7 @@ async function renderConnections(client,user,root){
 async function callback(root){
  const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1));
  let flow={};try{flow=JSON.parse(sessionStorage.getItem("bb-oauth-flow")||"{}")}catch{}
- const returnPath=flow.mode==="link"?"society-dossier.html":"login.html";
+ const returnPath=flow.mode==="link"?"society-dossier.html":flow.mode==="signup"?"register.html":"login.html";
  const fail=message=>{root.innerHTML='<h1>Society sign-in</h1><p role="alert">'+esc(message)+'</p><a class="bb-btn" href="'+returnPath+'">Return to the Society</a>';sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname)};
  try{
   const error=params.get("error_description")||hash.get("error_description")||params.get("error")||hash.get("error");if(error){fail(error);return}
@@ -40,7 +40,11 @@ async function callback(root){
   const u=await client.auth.getUser(),user=u.data?.user;if(u.error||!user)throw u.error||Error("Could not verify your account.");
   if(flow.mode==="link"&&(!flow.expectedUser||flow.expectedUser!==user.id)){await client.auth.signOut({scope:"local"});throw Error("The returned identity did not match your existing account. Please sign in with your original email and contact HQ. No accounts were merged.")}
   const p=await client.from("profiles").select("id,membership_status,display_name").eq("id",user.id).maybeSingle();
-  if(p.error||!p.data||p.data.membership_status!=="approved"){await client.auth.signOut({scope:"local"});fail(p.data?.membership_status==="pending"?"Your membership is awaiting HQ approval. Social sign-in does not bypass induction.":p.data?.membership_status==="suspended"?"Your membership is currently suspended. Contact HQ.":"This sign-in was not linked to an approved Bestie profile. Use your original account to link the provider, or contact HQ if you are new.");return}
+  if(p.data?.membership_status==="pending"&&!p.error&&flow.mode!=="link"){
+   await client.auth.signOut({scope:"local"});sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);
+   root.innerHTML='<h1>Welcome, future Bestie!</h1><p role="status">Your membership request is awaiting High Council approval. Once approved, return and enter using the same connected provider.</p><a class="bb-btn" href="index.html">Back to Society Hall</a>';return;
+  }
+  if(p.error||!p.data||p.data.membership_status!=="approved"){await client.auth.signOut({scope:"local"});fail(p.data?.membership_status==="suspended"?"Your membership is currently suspended. Contact HQ.":"This sign-in was not linked to an approved Bestie profile. Use your original account to link the provider, or contact HQ if you are new.");return}
   sessionStorage.removeItem("bb-oauth-flow");history.replaceState(null,"",location.pathname);
   location.replace(flow.mode==="link"?"society-dossier.html":"index.html");
  }catch(err){fail(err.message||"Unable to complete sign-in.")}

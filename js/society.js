@@ -144,9 +144,20 @@
     if(group){const bar=document.createElement("nav");bar.id="bbs-subnav";bar.setAttribute("aria-label",title+" sections");bar.innerHTML=group.map(([p,l])=>'<a class="'+(route===p?"active":"")+'" href="'+to(p)+'">'+esc(l)+'</a>').join("");$("bbs-topbar").after(bar);}
   }
   function renderNavigation(){
-    $("bbs-nav").innerHTML=nav.filter(n=>!n[4]||isStaff()).map(([symbol,label,path,routes,admin],i)=>{
-      const permitted=i===0||approved();return '<a title="'+esc(label)+'" class="bbs-link '+(path==="crown-society.html"?"bbs-crown-rules ":"")+(routes.includes(route)?"active":"")+'" href="'+to(permitted?path:"login.html")+'" '+(routes.includes(route)?'aria-current="page"':'')+'><span class="bbs-symbol" aria-hidden="true">'+symbol+'</span><span class="bbs-link-label">'+esc(label)+'</span></a>';
+    const available=nav.filter(n=>!n[4]||isStaff());
+    function navLink([symbol,label,path,routes],i){
+      const permitted=i===0||approved(),active=routes.includes(route)||(path==="monthly-crown.html"&&["team-chambers.html","crown-society.html"].includes(route));
+      return '<a title="'+esc(label)+'" class="bbs-link '+(path==="crown-society.html"?"bbs-crown-rules ":"")+(active?"active":"")+'" href="'+to(permitted?path:"login.html")+'" '+(routes.includes(route)?'aria-current="page"':'')+'><span class="bbs-symbol" aria-hidden="true">'+symbol+'</span><span class="bbs-link-label">'+esc(label)+'</span></a>';
+    }
+    const rules=available.find(n=>n[2]==="crown-society.html"),crownRoute=["monthly-crown.html","crown-society.html","team-chambers.html","housing.html","dorm.html","lounge.html","bulletin.html","crown-review.html"].includes(route);
+    let crownOpen=crownRoute;try{const saved=localStorage.getItem("bb-crown-submenu");if(saved!==null)crownOpen=saved==="open"}catch{}
+    $("bbs-nav").innerHTML=available.map((n,i)=>{
+      if(n[2]==="crown-society.html")return "";
+      const a=navLink(n,i);
+      return n[2]==="monthly-crown.html"?'<div class="bbs-crown-group"><div class="bbs-crown-heading">'+a+'<button type="button" class="bbs-crown-toggle" aria-label="Toggle Monthly Crown submenus" aria-controls="bbs-crown-submenu" aria-expanded="'+crownOpen+'"><span aria-hidden="true">⌄</span></button></div><div class="bbs-crown-submenu" id="bbs-crown-submenu" '+(crownOpen?"":"hidden")+'>'+navLink(rules,1)+'</div></div>':a;
     }).join("");
+    const crownToggle=$("bbs-nav").querySelector(".bbs-crown-toggle"),crownSubmenu=$("bbs-crown-submenu");
+    crownToggle?.addEventListener("click",()=>{const open=crownSubmenu.hidden;crownSubmenu.hidden=!open;crownToggle.setAttribute("aria-expanded",String(open));try{localStorage.setItem("bb-crown-submenu",open?"open":"closed")}catch{}});
     renderPocketNav();
     if(!authChecked){$("bbs-actions").innerHTML='<a class="bbs-top-action" href="'+to("login.html")+'">Enter the Society</a>';return}
     if(approved()){
@@ -210,9 +221,10 @@
     main.innerHTML='<div class="bb-banner"><img src="'+to("assets/society-banner.webp")+'" alt="Books & Besties: The Bestie Society — Twelve literary worlds. One Society."></div>'+
     '<div class="bb-home-grid"><section class="bb-card bb-dark bb-edition" data-month="'+edition.month+'"><p class="bb-kicker">'+esc(edition.label+" · "+edition.year)+'</p><h1 id="bb-theme">'+esc(edition.theme)+'</h1><p class="bb-script">The '+esc(edition.label)+' Edition</p><p id="bb-vibe">'+esc(edition.vibe)+'</p><div>'+memberLink("activities.html","Explore the Edition","bb-btn light")+'</div></section>'+
     '<section class="bb-card bb-book"><p class="bb-kicker">Society Selection</p><div class="bb-book-top"><div class="bb-book-cover" id="bb-cover"><span aria-hidden="true">✦</span>'+esc(pick.book_title||"BOOK PICK")+'</div><div><h3 class="bb-book-title" id="bb-book-title">'+esc(pick.book_title||"Coming soon")+'</h3><p id="bb-book-author">'+esc(pick.book_author||"Monthly book pick")+'</p><span class="bb-tag" id="bb-book-genre" '+(!pick.genre?"hidden":"")+'>'+esc(pick.genre||"")+'</span></div></div><details id="bb-book-details" '+(!pick.synopsis?"hidden":"")+'><summary>Read more</summary><p id="bb-book-synopsis">'+esc(pick.synopsis||"")+'</p></details><p id="bb-reading-dates" hidden></p><div id="bb-fable">'+external(config.FABLE_URL||"https://fable.co/club/books-and-besties-with-christina-cooper-465217461103","Visit Fable ↗")+'</div></section>'+
-    '<section class="bb-card bb-stats-card"><p class="bb-kicker">My Literary Record</p><h3>'+esc(approved()?"Hello, "+profile.display_name+"!":"Welcome, Bestie!")+'</h3><div id="bb-personal-stats" class="bb-stats">'+(approved()?"<p>Loading your reading record…</p>":"<p>Enter the Society to see your reading progress, activities and personal collection.</p>"+link("login.html","Enter the Society")+link("register.html","Join the Besties","bb-btn light"))+'</div></section></div>'+
+    '<section class="bb-card bb-stats-card"><p class="bb-kicker">My Literary Record</p><h3>'+esc(approved()?"Hello, "+profile.display_name+"!":"Welcome, Bestie!")+'</h3><div id="bb-personal-stats" class="bb-stats">'+(approved()?"<p>Loading your reading record…</p>":"<p>Enter the Society to see your reading progress, activities and personal collection.</p>"+link("login.html","Enter the Society")+link("register.html","Join the Besties","bb-btn light")+'<div id="society-oauth-home" hidden></div>')+'</div></section></div>'+
     '<section class="bb-section"><div class="bb-section-head"><h2>✦ The Enchanted Quarters</h2>'+memberLink("activities.html","All activities","")+'</div><div class="bb-activity-grid">'+activityCard("Monthly Bingo","▦","bingo","Make every square count.","Enter Bingo","activities.html")+activityCard("Alphabet Rush","Aa","alphabet","26 letters, one community.","Enter Rush","activities.html")+activityCard("Side Quests","✧","quest","Your monthly bookish adventures.","Enter Quests","activities.html")+activityCard("Monthly Crown","♛","crown","Completed books. Earn your crown.","Enter Monthly Crown","monthly-crown.html",true)+'</div></section>'+
     '<div class="bb-bottom-grid"><section class="bb-card"><div class="bb-section-head"><h2>Monthly Editions</h2><span class="bb-kicker">The year ahead</span></div><div class="bb-months bb-edition-grid">'+months.map((m,i)=>'<div class="bb-month '+(i+1===edition.month?"current":"")+'" title="'+esc(themes[i])+'">'+emblem(i)+'<strong>'+m.slice(0,3)+'</strong><span>'+esc(themes[i])+'</span></div>').join("")+'</div></section><section class="bb-card"><div class="bb-section-head"><h2>Society Bulletin</h2></div><div id="bb-bulletin" class="bb-list"><p>'+ (approved()?"Loading announcements…":"The Society awaits! Join us on Facebook for community updates.")+'</p></div>'+external(config.FACEBOOK_URL||"https://www.facebook.com/share/g/1DQiL7jpnA/","Facebook community ↗","bb-btn light")+'</section></div>'+footer();
+    if(!user&&window.BB_SOCIETY_CONNECT)window.BB_SOCIETY_CONNECT.renderLogin($("society-oauth-home"),{mode:"home",client}).catch(()=>{});
     if(pickDefault)applyEdition(pickDefault);
     // New edition table is optional until its additive migration is approved; fallbacks are honest.
     if(client){try{const r=await client.from("society_editions").select("theme,vibe,book_title,book_author,genre,synopsis,cover_url,reading_starts_on,reading_ends_on,fable_url").eq("edition_month",edition.start).eq("published",true).maybeSingle();if(!r.error&&r.data)applyEdition(r.data);}catch{}}
@@ -315,7 +327,7 @@
     if(!teams.length&&myTeam){const t=await client.from("crown_teams").select("id,name").eq("id",myTeam).eq("season_id",season).maybeSingle();if(!t.error&&t.data)teams=[t.data]}
     teams.sort((a,b)=>(a.id===myTeam?-1:b.id===myTeam?1:0)||a.name.localeCompare(b.name));
     $("bbs-nav").querySelectorAll("[data-crown-team]").forEach(x=>x.remove());
-    const rules=$("bbs-nav").querySelector('a[href$="crown-society.html"]');if(!rules)return;
+    const rules=$("bbs-crown-submenu")?.querySelector('a[href$="crown-society.html"]');if(!rules)return;
     let last=rules;
     const activeTeam=params.get("team")||myTeam||(isStaff()?teams[0]?.id:null);
     for(const t of teams){

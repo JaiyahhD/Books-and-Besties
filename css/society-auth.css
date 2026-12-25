@@ -29,3 +29,13 @@ body.society-auth:before{content:"";position:fixed;inset:0;background:linear-gra
 .society-auth #society-oauth-login button{margin:4px 0}
 .society-auth [hidden]{display:none!important}
 @media(max-width:450px){body.society-auth{padding:12px}.society-auth .login-card,.society-auth .admissions-card,.society-auth main.card{padding:22px 17px}}
+
+.society-auth #society-oauth-signup:not([hidden]){margin:18px 0 0;border-top:1px solid #b98a6866;padding-top:14px}
+.society-auth .bb-oauth-divider{color:#f3d4de;font-size:12px;margin:6px 0 10px;text-align:center}
+.society-auth .bb-oauth-buttons{display:grid;gap:7px}
+.society-auth .bb-oauth-btn{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;width:100%;padding:9px;margin:0!important;background:#fff2f4;color:#4d2344}
+.society-auth .bb-oauth-btn span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:white;background:#416da9}
+.society-auth .bb-oauth-discord span{background:#6c5bb5}
+.society-auth .bb-oauth-btn small{font-size:10px;font-weight:600}
+.society-auth .bb-oauth-status{font-size:12px;color:#ffd0da}
+.society-auth .bb-oauth-btn:disabled{opacity:.62;cursor:not-allowed}
