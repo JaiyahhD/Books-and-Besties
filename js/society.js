@@ -109,18 +109,19 @@
     if(!client||!approved())return;
     try{const r=await client.rpc("society_wallet");if(!r.error&&r.data){const w=Array.isArray(r.data)?r.data[0]:r.data;if(w&&w.available!=null){$("bbs-balance").textContent=number(w.available)+" Everglows";if($("wallet-summary"))$("wallet-summary").textContent=number(w.available)+" available · "+number(w.reserved)+" reserved";}}}catch{}
   }
+  let noticesLimit=20;
   async function loadNotices(open){
     if(!approved())return;
     const panel=$("bbs-notice-panel");
-    if(open)panel.innerHTML="<h2>Society Notices</h2><p>Opening your notices…</p>";
-    const r=await client.from("campus_notifications").select("id,title,message,is_read,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20);
-    if(r.error){if(open) panel.innerHTML="<h2>Society Notices</h2><p>Notices are unavailable right now.</p>";return;}
-    const rows=r.data||[],unread=rows.filter(x=>!x.is_read);
-    const dot=$("bbs-unread");if(dot){dot.hidden=!unread.length;dot.textContent=String(unread.length);}
-    if(!open)return;
-    panel.innerHTML="<h2>Society Notices</h2>"+(unread.length?'<button id="bbs-all-read">Mark visible notices read</button>':"")+(rows.length?rows.map(n=>'<article class="bbs-notice '+(!n.is_read?"unread":"")+'"><strong>'+esc(n.title)+'</strong><p>'+esc(n.message)+'</p><small>'+esc(new Date(n.created_at).toLocaleDateString())+'</small>'+(!n.is_read?' <button data-notice="'+esc(n.id)+'">Mark read</button>':"")+'</article>').join(""):"<p>You’re all caught up, Bestie!</p>");
+    const [count,r]=await Promise.all([client.from("campus_notifications").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("is_read",false),open?client.from("campus_notifications").select("id,title,message,is_read,created_at,notification_type").eq("user_id",user.id).order("created_at",{ascending:false}).limit(noticesLimit):Promise.resolve({data:[]})]);
+    if(r.error||count.error){if(open)panel.innerHTML="<h2>Society Notices</h2><p>Notices are unavailable right now.</p>";return;}
+    const rows=r.data||[],unread=count.count||0,dot=$("bbs-unread");if(dot){dot.hidden=!unread;dot.textContent=unread>99?"99+":String(unread);}
+    if(!open||panel.hidden)return;
+    const destination=n=>/activities are open/i.test(n.title)?["activities.html","Enter the Quarters"]:/weekly crown report/i.test(n.title)?["monthly-crown.html","View Crown Report"]:/everglow|redemption|treasure/i.test(n.title)?["gilded-vault.html","Open the Vault"]:/announcement/i.test(n.notification_type||"")||/announcement/i.test(n.title)?["announcements.html","View the Bulletin"]:null;
+    panel.innerHTML="<h2>Society Notices</h2>"+(unread?'<p>'+number(unread)+' unread · <button id="bbs-all-read">Mark all read</button></p>':"<p>You’re all caught up, Bestie!</p>")+(rows.length?rows.map(n=>{const dest=destination(n);return '<article class="bbs-notice '+(!n.is_read?"unread":"")+'"><strong>'+esc(n.title)+'</strong><p>'+esc(n.message)+'</p><small>'+esc(new Date(n.created_at).toLocaleDateString())+'</small>'+(!n.is_read?' <button data-notice="'+esc(n.id)+'">Mark read</button>':"")+(dest?'<p>'+link(dest[0],dest[1],"bb-btn light")+'</p>':"")+'</article>'}).join(""):"")+(rows.length===noticesLimit?'<button class="bb-btn light" id="bbs-more-notices">Load more notices</button>':"");
     panel.querySelectorAll("[data-notice]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;const update=await client.from("campus_notifications").update({is_read:true}).eq("id",b.dataset.notice).eq("user_id",user.id);if(!update.error)loadNotices(true);else{b.disabled=false;b.textContent="Retry";}}));
-    $("bbs-all-read")?.addEventListener("click",async()=>{const r=await client.from("campus_notifications").update({is_read:true}).eq("user_id",user.id).in("id",unread.map(x=>x.id));if(!r.error)loadNotices(true);});
+    $("bbs-all-read")?.addEventListener("click",async()=>{const r=await client.from("campus_notifications").update({is_read:true}).eq("user_id",user.id).eq("is_read",false);if(!r.error)loadNotices(true);});
+    $("bbs-more-notices")?.addEventListener("click",()=>{noticesLimit+=20;loadNotices(true)});
   }
   function footer(){return '<footer class="bb-footer"><span>Books &amp; Besties · Read. Connect. Belong.</span><span>Twelve literary worlds. One Society. ♡</span></footer>';}
   function intro(head,sub,tag="The Bestie Society"){return '<section class="bb-card bb-dark bb-page-intro"><div><p class="bb-kicker">'+esc(tag)+'</p><h1>'+esc(head)+'</h1><p>'+esc(sub)+'</p></div><img width="74" height="88" style="object-fit:contain" alt="" src="'+to("assets/society-crest.webp")+'"></section>';}
@@ -131,7 +132,7 @@
     return false;
   }
   function activityCard(name,symbol,key,desc,button,path,dark=false){
-    return '<article class="bb-card bb-activity bb-dark bb-act-'+key+'"><div class="bb-act-title">'+emblem({bingo:12,alphabet:13,quest:14,crown:15}[key])+'<h3>'+name+'</h3></div><p id="bb-progress-'+key+'">'+esc(desc)+'</p><div class="bb-meter" id="bb-meter-'+key+'" hidden><span></span></div>'+memberLink(path,button, "bb-btn")+'</article>';
+    return '<article class="bb-card bb-activity bb-dark bb-act-'+key+'"><div class="bb-act-title">'+emblem({bingo:12,alphabet:13,quest:14,crown:15}[key])+'<div><h3>'+name+'</h3><p class="bb-activity-kind">'+esc(key==="crown"?"Team competition · Assigned Besties":key==="alphabet"?"Community activity · All Besties":"Individual activity · All Besties")+'</p></div></div><p id="bb-progress-'+key+'">'+esc(desc)+'</p><div class="bb-meter" id="bb-meter-'+key+'" hidden><span></span></div>'+memberLink(path,button, "bb-btn")+'</article>';
   }
   async function home(){
     const pickDefault=edition.year===2027&&edition.month===1?{"book_title": "Immortal Dark", "book_author": "Tigest Girma", "genre": "Fantasy · Dark Academia · Vampires", "synopsis": "It began long before my time, but something has always hunted our family.\n\nOrphaned heiress Kidan Adane grew up far from the elusive society of vampires she was born into, where human bloodlines gain power through vampire companionship. She is obsessively protective, mildly nihilistic, and willing to do anything to save her loved ones. When her sister, June, disappears, Kidan is convinced a vampire stole her—the same vampire bound to her family bloodline, the cruel yet captivating Susenyos Sagad.\n\nTo find June, Kidan must infiltrate the elite Uxlay University—where students study to inherit their family fortune and select vampire companions. Kidan must study an arcane philosophy, work with four enigmatic students, and survive living with Susenyos—even as he does everything to drive her away. It doesn’t matter that Susenyos’s wickedness speaks to Kidan's own violent nature and tempts her to surrender to a life of darkness. She must find her sister and kill Susenyos at all costs. When a murder mirroring June’s disappearance shakes Uxlay, Kidan sinks further into the ruthless underworld of vampires, risking her very soul. There she discovers a centuries-old threat. And June could be at the center of it. To save her sister, Kidan must bring Uxlay to its knees and either break free from the horrors of her own actions or embrace the dark entanglements of love—and the blood it requires.", "cover_url": "https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/916cb66RkpL._SL1500_.jpg", "reading_starts_on": "2027-01-01", "reading_ends_on": "2027-01-30", "fable_url": "https://fable.co/club/books-and-besties-with-christina-cooper-465217461103"}:null;
@@ -185,8 +186,8 @@
       if(!a.starts_at||!a.ends_at||localMonth(a.starts_at)!==edition.start.slice(0,7)||Date.now()<Date.parse(a.starts_at)||Date.now()>Date.parse(a.ends_at)||a.publish_at&&Date.now()<Date.parse(a.publish_at))continue;used.add(k[0]);
       const [key,table,path]=k, target=$("bb-progress-"+key);if(!target)continue;
       let query=client.from(table).select("id",{head:true,count:"exact"}).eq("activity_id",a.id);
-      if(key!=="alphabet")query=query.eq("member_id",user.id);const q=await query;
-      if(!q.error){target.textContent=key==="alphabet"?number(q.count)+" letters claimed":number(q.count)+(key==="bingo"?" squares marked":" quests completed");const max=key==="alphabet"?26:key==="bingo"?25:0;if(max){const m=$("bb-meter-"+key);m.hidden=false;m.firstElementChild.style.width=Math.min(100,100*q.count/max)+"%"}}
+      if(key!=="alphabet")query=query.eq("member_id",user.id);else query=query.not("completed_at","is",null);const q=await query;
+      if(!q.error){target.textContent=key==="alphabet"?number(q.count)+" letters completed":number(q.count)+(key==="bingo"?" squares marked":" quests completed");const max=key==="alphabet"?26:key==="bingo"?25:0;if(max){const m=$("bb-meter-"+key);m.hidden=false;m.firstElementChild.style.width=Math.min(100,100*q.count/max)+"%"}}
       const button=target.closest(".bb-activity").querySelector("a");button.href=to(path+"?id="+encodeURIComponent(a.id));button.removeAttribute("aria-disabled");button.textContent={bingo:"Enter Bingo",alphabet:"Enter Rush",quest:"Enter Quests"}[key];
     }
     if(!used.has("alphabet")&&$("bb-progress-alphabet")){
@@ -194,7 +195,13 @@
       const finished=(r.data||[]).find(x=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).format(new Date(x.completed_at))===new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).format(new Date(edition.start+"T12:00:00Z")));
       if(finished){const target=$("bb-progress-alphabet"),button=target.closest("article").querySelector("a");target.textContent="All three rounds completed";button.href=to("activity-alphabet.html?id="+encodeURIComponent(finished.activity_id));button.removeAttribute("aria-disabled");button.textContent="View completed rounds";used.add("alphabet");}
     }
-    if($("bb-activity-status"))$("bb-activity-status").textContent=used.size===3?"All three monthly activities are available!":used.size?"Some monthly activities are open. The remaining adventures are awaiting HQ.":"New monthly activities will appear here when HQ publishes them.";
+    if(isStaff()){
+      const preview=await client.from("campus_activities").select("id,title,template_id,status,starts_at,ends_at").order("created_at",{ascending:false}).limit(120);
+      for(const a of preview.data||[]){const k=known[map.get(a.template_id)];if(!k||used.has(k[0])||!a.starts_at||new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).format(new Date(a.starts_at))!==new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"numeric"}).format(new Date(edition.start+"T12:00:00Z")))continue;
+        const el=$("bb-progress-"+k[0]);if(!el)continue;const b=el.closest("article").querySelector("a");el.textContent="HQ preview · "+a.status;b.href=to(k[2]+"?id="+encodeURIComponent(a.id));b.removeAttribute("aria-disabled");b.textContent="Preview "+({bingo:"Bingo",alphabet:"Rush",quest:"Quests"}[k[0]]);used.add(k[0]);
+      }
+    }
+    if($("bb-activity-status"))$("bb-activity-status").textContent=isStaff()?"HQ can preview upcoming and archived boards below, without opening them for members.":used.size===3?"All three monthly activities are available!":used.size?"Some monthly activities are open. The remaining adventures are awaiting HQ.":"New monthly activities will appear here when HQ publishes them.";
   }
   async function loadBulletin(){
     const r=await client.from("campus_announcements").select("id,title,message,published_at,scheduled_for,created_at").eq("publication_status","published").order("created_at",{ascending:false}).limit(8);
@@ -274,8 +281,16 @@
   }
   async function quarters(){
     if(!protectedPage())return;
-    main.innerHTML=intro("The Enchanted Quarters","Three monthly adventures. All approved Besties are welcome.",edition.label+" Edition")+'<section class="bb-section bb-cards">'+activityCard("Monthly Bingo","▦","bingo","Mark your monthly reading prompts.","Enter Bingo","activities.html")+activityCard("Alphabet Rush","Aa","alphabet","Claim letters with the community.","Enter Rush","activities.html")+activityCard("Side Quest","✧","quest","Explore this month’s bookish adventures.","Enter Quests","activities.html")+'</section><p class="bb-empty bb-section" id="bb-activity-status">Checking for this month’s published activities…</p>'+footer();
+    main.innerHTML=intro("The Enchanted Quarters","Three monthly adventures. All approved Besties are welcome.",edition.label+" Edition")+'<section class="bb-section bb-cards">'+activityCard("Monthly Bingo","▦","bingo","Mark your monthly reading prompts.","Enter Bingo","activities.html")+activityCard("Alphabet Rush","Aa","alphabet","Claim letters with the community.","Enter Rush","activities.html")+activityCard("Side Quest","✧","quest","Explore this month’s bookish adventures.","Enter Quests","activities.html")+'</section><p class="bb-empty bb-section" id="bb-activity-status">Checking for this month’s published activities…</p>'+(isStaff()?'<section class="bb-card bb-section"><div class="bb-section-head"><div><h2>HQ Activity Preview</h2><p>View draft, scheduled, open and archived activity boards.</p></div><label class="bb-field">Edition month<input class="bb-input" type="month" id="hq-preview-month" value="'+edition.start.slice(0,7)+'"></label></div><div id="hq-preview-activities" class="bb-list">Loading boards…</div></section>':"")+footer();
     await loadActivityProgress();
+    if(isStaff()){
+      const input=$("hq-preview-month"),target=$("hq-preview-activities"),paths={reading_bingo:"activity-bingo.html",alphabet_rush:"activity-alphabet.html",side_quest:"activity-side-quest.html"};let seq=0;
+      async function preview(){const gen=++seq;if(!input.value)return;target.textContent="Loading edition…";const [year,month]=input.value.split("-").map(Number),end=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+        const [t,a]=await Promise.all([client.from("campus_activity_templates").select("id,template_key"),client.from("campus_activities").select("id,title,template_id,status,starts_at").gte("starts_at",input.value+"-01").lt("starts_at",end).order("starts_at")]);if(gen!==seq)return;
+        if(t.error||a.error){target.textContent="Unable to open preview records.";return;}const types=new Map((t.data||[]).map(x=>[x.id,x.template_key]));
+        target.innerHTML=(a.data||[]).filter(x=>paths[types.get(x.template_id)]).map(x=>'<article class="bb-stat"><span><b>'+esc(x.title)+'</b> · '+esc(x.status)+'</span>'+link(paths[types.get(x.template_id)]+"?id="+encodeURIComponent(x.id),"Preview","bb-btn light")+'</article>').join("")||"<p>No activities prepared for this month yet.</p>";
+      }input.onchange=preview;await preview();
+    }
   }
   function bookshelf(){
     if(!protectedPage())return;
@@ -285,6 +300,7 @@
   async function dossier(){
     if(!protectedPage())return;
     main.innerHTML=intro("Society Dossier","Make your Bestie identity unmistakably yours.")+'<section class="bb-dossier-notice" aria-label="Latest Society announcement"><span class="bb-notice-emblem" aria-hidden="true">✦</span><div><span class="bb-kicker">The Society Bulletin</span><div id="bb-dossier-announcement"><p>Opening the latest announcement…</p></div></div>'+link("announcements.html","View bulletin","bb-btn light")+'</section><section class="bb-card bb-member-card bb-dossier-card"><div class="bb-member-avatar bb-dossier-avatar">'+esc(initial(profile.display_name))+'</div><div><h2>'+esc(profile.display_name)+'</h2><p>'+esc(profile.reading_personality||"Literary identity")+'</p>'+(staff?.role_label?'<span class="bb-tag">'+esc(staff.role_label)+'</span>':"")+'</div>'+link("profile.html","Edit my Dossier")+'</section><div class="bb-cards bb-section">'+tile("Bestie Keepsake","View or download your personal literary card.","library-card.html","Open my Keepsake")+tile("My Literary Record","View your reading stats and status key.","society-bookshelf.html","My Bookshelf")+tile("My Treasures","Explore Everglows and collectible rewards.","gilded-vault.html","Open the Vault")+'</div><section class="bb-dossier-adventures bb-dark bb-card bb-section"><div class="bb-dossier-adventure-content"><p class="bb-kicker">'+esc(edition.label)+' Edition</p><h2>Enchanted Quarters</h2><p>Monthly Bingo · Alphabet Rush · Side Quests</p>'+link("activities.html","Enter the Enchanted Quarters")+'</div><div class="bb-dossier-activity-emblems" aria-hidden="true">'+[12,13,14].map(n=>emblem(n)).join("")+'</div></section>'+footer();useAvatar();
+    if(window.BB_SOCIETY_CONNECT){const connections=document.createElement("section");connections.className="bb-card bb-section";connections.id="society-linked-connections";main.querySelector(".bb-footer").before(connections);await window.BB_SOCIETY_CONNECT.renderConnections(client,user,connections).catch(()=>{connections.innerHTML="<h2>Connected sign-ins</h2><p>Connections are unavailable right now.</p>"});}
     const a=await client.from("campus_announcements").select("title,message,published_at,scheduled_for,created_at").eq("publication_status","published").order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(15);
     const latest=(a.data||[]).find(x=>(!x.scheduled_for||Date.parse(x.scheduled_for)<=Date.now())&&(!x.published_at||Date.parse(x.published_at)<=Date.now()));
     $("bb-dossier-announcement").innerHTML=a.error?"<p>Announcements are unavailable right now.</p>":latest?"<h3>"+esc(latest.title)+"</h3><p>"+esc(String(latest.message||"").slice(0,230))+(String(latest.message||"").length>230?"…":"")+"</p>":"<p>No new announcements yet, Bestie.</p>";

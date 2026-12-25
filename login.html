@@ -243,8 +243,9 @@
         </button>
 
       </form>
+      <div id="society-oauth-login" hidden></div>
 
-      <<div class="login-links">
+      <div class="login-links">
   <div>
     🔐 Forgot your campus password?
     <a href="forgot-password.html">Reset Password ♡</a>
@@ -442,6 +443,7 @@
   </script>
 
   <script src="js/login-session.js"></script>
-<script src="js/society.js"></script>
+<script src="js/society-connections.js"></script><script>window.BB_SOCIETY_CONNECT.renderLogin(document.getElementById("society-oauth-login")).catch(()=>{});</script><script src="js/society.js"></script>
 </body>
 </html>
+

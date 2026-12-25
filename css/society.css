@@ -559,3 +559,30 @@ body[data-society-route="library.html"] .book details p{margin:6px 0 1px;white-s
 @media(max-width:440px){#society-main .bb-trial-bingo{grid-template-columns:repeat(var(--squares,5),minmax(58px,1fr))}#society-main .bb-quest-grid,#society-main .bb-trial-sidebar{grid-template-columns:1fr}#society-main .bb-trial-letters{grid-template-columns:repeat(5,minmax(0,1fr))}.bb-trial-snapshot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #society-main .bb-book-keepsakes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:7px}
 #society-main .bb-book-keepsakes span{display:grid;place-items:center;background:var(--trial-ink);color:#fff0ce;border:1px solid var(--trial-gold);border-radius:4px;padding:6px;min-height:76px;text-align:center;font-size:10px;overflow-wrap:anywhere}
+
+/* Activity participation labels and connections */
+#society-main .bb-act-title>div{min-width:0}
+#society-main .bb-act-title .bb-activity-kind{font-size:10px;color:#f8d6bf;margin:3px 0 0;line-height:1.3}
+#society-main .bb-trial-kind{display:inline-block;font-size:12px;color:#f5d3d1;font-weight:600;margin:2px 0 6px}
+#society-main .bb-alpha-status-line{font-size:13px;color:#714a63;margin:5px 0 10px}
+#society-main .bb-letter.claimed{background:linear-gradient(140deg,#884d75,var(--trial-ink));color:#ffe3f1}
+#society-main .bb-letter.completed{background:linear-gradient(145deg,var(--trial-accent),#5a273f);color:#fff0c6;border:2px solid var(--trial-gold)}
+#society-main .bb-letter.completed small{color:#f8df9b}
+#society-main .bb-calendar-frame{display:block;width:100%;height:clamp(540px,75vh,1020px);border:1px solid #d9a6bb;border-radius:12px;background:#fff9f0}
+.bb-oauth-divider{display:flex;align-items:center;gap:10px;color:#80516c;font-size:12px;margin:17px 0}
+.bb-oauth-divider:before,.bb-oauth-divider:after{content:"";flex:1;height:1px;background:#dcb7ca}
+.bb-oauth-buttons{display:grid;gap:8px}
+.bb-oauth-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:43px;border-radius:10px;border:1px solid #b58eba;background:#fff6ef;color:#5d315a;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #ddb4cb}
+.bb-oauth-btn span,.bb-oauth-symbol{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:17px;font-weight:750}
+.bb-oauth-facebook span,.bb-oauth-symbol.facebook{background:#3c65a8}
+.bb-oauth-discord span,.bb-oauth-symbol.discord{background:#6957a9}
+.bb-oauth-hint,.bb-oauth-status{font-size:12px;color:#78516c;line-height:1.5;margin:9px 0}
+.bb-connection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bb-connection-tile{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px;border:1px solid #dab3c6;border-radius:11px;background:#fff8ef}
+.bb-connection-tile>div{flex:1;min-width:100px}
+.bb-connection-tile h3{color:#773458;margin:0 0 3px;font:700 16px Georgia,serif}
+.bb-connection-tile p,.bb-connection-tile a{font-size:12px;margin:0}
+.bb-auth-return{max-width:510px;margin:40px auto;text-align:center}
+.bb-auth-return img{max-height:130px;object-fit:contain}
+.bbs-notice .bb-btn{display:inline-block;font-size:11px;margin-top:4px;min-height:auto;padding:6px 9px}
+@media(max-width:660px){.bb-connection-grid{grid-template-columns:1fr}#society-main .bb-calendar-frame{height:65vh}}

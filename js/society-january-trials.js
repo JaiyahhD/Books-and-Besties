@@ -41,7 +41,7 @@ window.BB_JANUARY_TRIALS={
     "title": "January Alphabet Rush",
     "description": "Twenty-six letters, one community. Complete up to three rounds.",
     "config": {
-      "instructions": "Claim an available letter using a matching book title and author. Ignore A, An and The at the beginning of a title. Only one Bestie can claim each letter in a round. You can contribute multiple letters. Completed rounds unlock the next round, up to three."
+      "instructions": "Reserve an available letter using a matching book title and author. Ignore A, An and The at the beginning. After finishing the book, mark your own reservation completed. Only completed books count. All 26 must be completed before the next round opens (maximum three)."
     }
   },
   "side_quest": {
