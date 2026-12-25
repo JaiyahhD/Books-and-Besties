@@ -790,3 +790,23 @@ body.society-offline:not(.society-workspace-embed){padding-bottom:52px!important
 #society-main #society-oauth-home .bb-oauth-btn small{font-size:9px}
 #society-main #society-oauth-home .bb-oauth-hint{font-size:10.5px}
 @media(min-width:851px){.society-collapsed #bbs-sidebar .bbs-crown-heading{flex-direction:column;gap:2px}.society-collapsed #bbs-sidebar .bbs-crown-heading>a{width:100%}.society-collapsed #bbs-sidebar .bbs-crown-toggle{min-height:24px;width:100%;flex-basis:auto}}
+
+/* The Gilded Vault: compact treasury cards, collectible previews and redemption seals. */
+.vault-allowance{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.vault-allowance>span{border:1px solid #e2b66c88;border-radius:999px;background:#341c3680;padding:6px 12px;color:#fff0d9;font-size:12px}.vault-allowance strong{margin-left:6px;color:#ffe2a9}
+.vault-product-art{position:relative;display:grid;place-items:center;width:100%;height:116px;border:1px solid #d8b070;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 20%,#674573,#21182e 80%);color:#ffe0a1;box-shadow:inset 0 0 0 4px #dfb57837}
+.vault-product-art[data-preset=rose]{background:radial-gradient(circle at 50% 10%,#bd6b90,#622b53 78%)}
+.vault-product-art[data-preset=ivory]{background:radial-gradient(circle at 50% 10%,#d3b77f,#705234 90%)}
+.vault-product-art[data-preset=violet]{background:radial-gradient(circle at 50% 10%,#9875c1,#39234f 85%)}
+.vault-product-art[data-preset=emerald]{background:radial-gradient(circle at 50% 10%,#63957d,#203b35 85%)}
+.vault-product-art[data-kind=frame] .vault-product-symbol{display:grid;place-items:center;width:66px;height:66px;border:3px double #ffe4b1;border-radius:50%;box-shadow:0 0 18px #f9ca9070,inset 0 0 12px #f4d19f30}
+.vault-product-art[data-kind=background] .vault-product-symbol{border:1px solid #eacc9e;width:95px;height:62px;border-radius:8px;display:grid;place-items:center;background:#ffffff16}
+.vault-product-symbol{font:46px/1 Georgia,serif;text-shadow:0 0 14px #e8b57d90}
+.vault-product-sparkle{position:absolute;top:8px;right:13px;font-size:18px;color:#f3c57d}.vault-product-art::after{content:"✧";position:absolute;bottom:8px;left:14px;font-size:19px}
+.vault-status{display:inline-block;white-space:nowrap;padding:5px 9px;border-radius:999px;border:1px solid #d5b5c8;background:#f2e0eb;color:#793b61;font-size:11px;font-weight:700}
+.vault-status[data-status=pending]{background:#f5e4c4;color:#855716;border-color:#e2c68e}.vault-status[data-status=approved],.vault-status[data-status=fulfilled]{background:#e3efdf;color:#35623e;border-color:#a8c7a3}.vault-status[data-status=declined]{background:#fbe1e4;color:#942f48;border-color:#e5adb9}.vault-status[data-status=preparing]{background:#eae1fa;color:#66428e;border-color:#c4addb}.vault-status[data-status=dispatched]{background:#e4edf8;color:#345d91;border-color:#b2c9e7}
+.vault-status-tabs{overflow:auto;flex-wrap:nowrap;scrollbar-width:thin}.vault-status-tabs button{white-space:nowrap}.vault-order .bb-section-head{gap:8px;flex-wrap:wrap}
+.vault-checkout-summary{display:grid;gap:4px;padding:12px;border:1px solid #d9b777;border-radius:12px;background:#fff6e7;color:#682d4d;margin:12px 0}.vault-checkout-summary strong{font:700 20px Georgia,serif}
+.vault-confirm{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#68475b}.vault-confirm input{margin-top:3px}
+.vault-message{background:linear-gradient(140deg,#fae3ed,#fff3db);border:1px solid #dab792;border-radius:12px;padding:14px;color:#68364d}.vault-message h3{margin:0 0 6px;font-family:Georgia;color:#852b5a}.vault-message p{margin:4px 0}
+.vault-reveal{border:1px solid #d3af71;background:#42213f;color:#ffdfa0;padding:10px;border-radius:9px;font-weight:700}
+body[data-bb-frame=rose] .bbs-avatar{outline-color:#e78aaf}body[data-bb-frame=midnight] .bbs-avatar{outline-color:#6056a2}body[data-bb-frame=violet] .bbs-avatar{outline-color:#b876ce}body[data-bb-frame=emerald] .bbs-avatar{outline-color:#558e75}
