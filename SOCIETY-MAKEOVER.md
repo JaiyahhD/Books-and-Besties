@@ -55,3 +55,10 @@ Team Chambers, activity archives, and crests use the proposed backend in
 `supabase/proposed/`. Read that directory's README first. No database writes
 have been made. Use the read-only preflight and verified test project before
 running the migration or privacy gate; the old starter schema must not be run.
+
+## Preflight compatibility patch
+The production preflight confirmed the old book rules and pg_cron, and revealed
+two unrestricted legacy Crown leaderboard functions. The verified activation
+file now includes compatibility guards, same-rule leader submissions, scoped
+public reviews and weekly job scheduling in its single transaction. It has
+not been executed; use the proposed README and inspect the activation result.

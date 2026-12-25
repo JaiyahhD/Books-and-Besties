@@ -1,7 +1,13 @@
 -- Bestie Society 2027, additive launch migration.
--- Run only after reviewing the read-only audit and backing up the current project.
+-- Verified against the December 25 preflight. Run once after backup; it includes the privacy gate and pg_cron job.
 -- Never run supabase/schema.sql against the existing campus database.
 begin;
+-- Abort without applying any writes if expected production objects are unavailable.
+do $$begin
+ if to_regclass('public.profiles') is null or to_regclass('public.crown_submissions') is null or to_regclass('public.campus_activity_templates') is null or to_regclass('public.library_journal_entries') is null then raise exception 'Wrong database project: expected campus tables absent';end if;
+ if not exists(select 1 from pg_extension where extname='pg_cron') then raise exception 'pg_cron is not installed in this project';end if;
+ if to_regclass('public.society_editions') is not null then raise exception 'Society activation already exists; do not rerun';end if;
+end$$;
 
 create table public.society_permissions (
  user_id uuid not null references public.profiles(id),
@@ -10,6 +16,7 @@ create table public.society_permissions (
 );
 alter table public.society_permissions enable row level security;
 revoke all on public.society_permissions from public,anon,authenticated;
+-- Fulfillment scope is granted separately in the private database by its owner.
 
 create function public.society_approved(p_user uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path='' as $$
@@ -67,6 +74,11 @@ create table public.society_crown_reports (
  published_at timestamptz not null default now(),standings jsonb not null,message text not null,
  primary key(season_id,week_number)
 );
+create table public.society_crown_finalized (
+ season_id uuid primary key references public.crown_seasons(id),finalized_at timestamptz not null default now(),actor uuid not null,standings jsonb not null
+);
+alter table public.society_crown_finalized enable row level security;
+revoke all on public.society_crown_finalized from public,anon,authenticated;
 create table public.society_crown_audit (
  id bigint generated always as identity primary key,season_id uuid not null,record_id uuid not null,
  actor_id uuid not null,action text not null,before_row jsonb,after_row jsonb,created_at timestamptz not null default now()
@@ -120,29 +132,44 @@ end $$;
 create function public.society_crown_bonus_add(p_season uuid,p_team uuid,p_points integer,p_reason text,p_event text) returns void language plpgsql security definer set search_path='' as $$
 begin
  if not public.society_manage('crown') then raise exception 'Not authorized';end if;
- if p_points<=0 or p_points>10000 or nullif(trim(p_reason),'') is null or nullif(trim(p_event),'') is null or not exists(select 1 from public.crown_teams where id=p_team and season_id=p_season) then raise exception 'Invalid bonus';end if;
+ perform pg_advisory_xact_lock(hashtextextended('final:'||p_season,0));
+ if exists(select 1 from public.society_crown_finalized where season_id=p_season) then raise exception 'Season is already finalized';end if;
+ if p_points<=0 or p_points>10000 or nullif(trim(p_reason),'') is null or nullif(trim(p_event),'') is null or not exists(select 1 from public.crown_teams where id=p_team and season_id=p_season) or not exists(select 1 from public.crown_seasons where id=p_season and starts_on>='2027-01-01') then raise exception 'Invalid bonus';end if;
  insert into public.society_crown_bonus(season_id,team_id,points,source_key,reason) values(p_season,p_team,p_points,'manual:'||p_season||':'||p_team||':'||trim(p_event),trim(p_reason));
 end $$;
 -- Corrections preserve historical attribution and an immutable audit trail.
 create function public.society_crown_correct(p_id uuid,p_title text,p_author text,p_pages integer,p_completed date,p_rating numeric,p_remove boolean default false) returns void language plpgsql security definer set search_path='' as $$
-declare oldrow public.crown_submissions%rowtype; newrow public.crown_submissions%rowtype;
+declare oldrow public.crown_submissions%rowtype; newrow public.crown_submissions%rowtype; season public.crown_seasons%rowtype; submitted date; day_total bigint;
 begin
+ select * into oldrow from public.crown_submissions where id=p_id;
+ if not found then raise exception 'Book log not found';end if;
+ perform pg_advisory_xact_lock(hashtextextended(oldrow.season_id||':'||oldrow.user_id,0));
+ perform 1 from auth.users where id=oldrow.user_id for update;
  select * into oldrow from public.crown_submissions where id=p_id for update;
  if not found or not (public.society_manage('crown') or public.society_team_leader(oldrow.season_id,oldrow.team_id)) then raise exception 'Not authorized';end if;
- if not exists(select 1 from public.crown_seasons s where s.id=oldrow.season_id and s.status='active') and not public.society_manage('crown') then raise exception 'Season is not active';end if;
- if oldrow.season_id is null or not exists(select 1 from public.crown_seasons s where s.id=oldrow.season_id and s.starts_on>='2027-01-01') then raise exception 'Use the existing historic review tool for pre-2027 records';end if;
- if p_remove then update public.crown_submissions set status='voided',updated_at=now() where id=p_id returning * into newrow;
+ select * into season from public.crown_seasons where id=oldrow.season_id for share;
+ if season.starts_on<'2027-01-01' then raise exception 'Use the historical review tool for pre-2027 records';end if;
+ perform pg_advisory_xact_lock(hashtextextended('final:'||season.id,0));
+ if exists(select 1 from public.society_crown_finalized f where f.season_id=season.id) then raise exception 'Finalized season: use logged HQ reward adjustments';end if;
+ if season.status<>'active' and not public.society_manage('crown') then raise exception 'Season is not active';end if;
+ if p_remove then update public.crown_submissions set status='voided',reviewed_by=auth.uid(),reviewed_at=now(),updated_at=now() where id=p_id returning * into newrow;
  else
- if p_pages not between 1 and 10000 or nullif(trim(p_title),'') is null or nullif(trim(p_author),'') is null or p_rating is not null and p_rating not between 0 and 5 or not exists(select 1 from public.crown_seasons s where s.id=oldrow.season_id and p_completed between s.starts_on and s.ends_on) or p_completed>(now() at time zone 'America/Chicago')::date then raise exception 'Invalid book or completion date';end if;
- update public.crown_submissions set book_title=trim(p_title),book_author=trim(p_author),pages_read=p_pages,completed_on=p_completed,rating=p_rating,updated_at=now() where id=p_id returning * into newrow;
+  submitted:=(oldrow.created_at at time zone 'America/Chicago')::date;
+  if p_pages is null or p_pages not between 1 and 1000 or coalesce(length(trim(p_title)),0) not between 1 and 250 or coalesce(length(trim(p_author)),0) not between 1 and 250 or p_rating is not null and p_rating not between 0 and 5 or p_completed is null or p_completed not between season.starts_on and season.ends_on or p_completed>submitted or submitted>p_completed+3 then raise exception 'Use 1–1000 pages and a valid completion date within 3 days of the original submission';end if;
+  if oldrow.status='eligible' then
+   if exists(select 1 from public.crown_submissions t where t.id<>p_id and t.user_id=oldrow.user_id and t.season_id=oldrow.season_id and t.status='eligible' and lower(trim(t.book_title))=lower(trim(p_title)) and lower(trim(t.book_author))=lower(trim(p_author))) then raise exception 'Duplicate book in this season';end if;
+   select coalesce(sum(t.pages_read),0) into day_total from public.crown_submissions t where t.id<>p_id and t.user_id=oldrow.user_id and t.status='eligible' and (t.created_at at time zone 'America/Chicago')::date=submitted;
+   if day_total+p_pages>1000 then raise exception 'This correction would exceed the original 1000-page daily limit';end if;
+  end if;
+  update public.crown_submissions set book_title=trim(p_title),book_author=trim(p_author),pages_read=p_pages,completed_on=p_completed,rating=p_rating,reviewed_by=auth.uid(),reviewed_at=now(),updated_at=now() where id=p_id returning * into newrow;
  end if;
- insert into public.society_crown_audit(season_id,record_id,actor_id,action,before_row,after_row) values(oldrow.season_id,p_id,auth.uid(),case when p_remove then 'remove' else 'correct' end,to_jsonb(oldrow),to_jsonb(newrow));
+ insert into public.society_crown_audit(season_id,record_id,actor_id,action,before_row,after_row) values(oldrow.season_id,p_id,auth.uid(),case when p_remove then 'void' else 'correct' end,to_jsonb(oldrow),to_jsonb(newrow));
 end $$;
 -- One seven-day snapshot, automatically stored and delivered to enrolled members.
 create function public.society_publish_due_reports() returns integer language plpgsql security definer set search_path='' as $$
 declare s record; w integer; snap jsonb; body text; n integer:=0; today date:=(now() at time zone 'America/Chicago')::date;
 begin
- for s in select * from public.crown_seasons where starts_on>='2027-01-01' and status='active' and today>=starts_on+7 and today<=ends_on+1 for update loop
+ for s in select * from public.crown_seasons where starts_on>='2027-01-01' and status in('active','completed') and today>=starts_on+7 and today<=ends_on+1 for update loop
    w:=floor((today-s.starts_on)/7.0);
    if exists(select 1 from public.society_crown_reports r where r.season_id=s.id and r.week_number>=w) or exists(select 1 from public.society_crown_reports r where r.season_id=s.id and r.published_at>now()-interval '7 days') then continue;end if;
    select coalesce(jsonb_agg(to_jsonb(t) order by t.total_score desc,t.team_name),'[]'::jsonb) into snap from public.society_team_scores(s.id) t;
@@ -397,7 +424,7 @@ end$$;
 
 create function public.society_activity_open(p_activity uuid,p_kind text) returns boolean language sql stable security definer set search_path='' as $$
  select exists(select 1 from public.campus_activities a join public.campus_activity_templates t on t.id=a.template_id
- where a.id=p_activity and a.status='published' and t.template_key=p_kind and a.eligibility='all_besties'
+ where a.id=p_activity and (a.status='published' or (a.status='scheduled' and p_kind in('reading_bingo','alphabet_rush'))) and t.template_key=p_kind and a.eligibility='all_besties'
  and a.starts_at>=('2027-01-01'::timestamp at time zone 'America/Chicago') and now()>=a.starts_at and now()<=a.ends_at and (a.publish_at is null or now()>=a.publish_at))
 $$;
 create table public.society_crests (
@@ -504,6 +531,8 @@ begin
  select date_trunc('month',starts_on)::date into m from public.crown_seasons where id=p_season and status in('completed','closed') and starts_on>='2027-01-01';
  if not found then raise exception 'Close the 2027 season before finalizing';end if;
  perform pg_advisory_xact_lock(hashtextextended('final:'||p_season,0));
+ if exists(select 1 from public.society_crown_finalized where season_id=p_season) then return 0;end if;
+ insert into public.society_crown_finalized(season_id,actor,standings) values(p_season,auth.uid(),public.society_hq_scores(p_season));
  select max(total_score) into top_score from public.society_team_scores(p_season);
  for r in select e.user_id,e.team_id,t.name from public.crown_enrollments e join public.crown_teams t on t.id=e.team_id join public.society_team_scores(p_season) s on s.team_id=e.team_id where e.season_id=p_season and e.status='approved' and s.total_score=top_score and top_score>0 order by e.user_id loop
   if public.society_award_rule(r.user_id,'crown_winner',p_season::text) then n:=n+1;end if;
@@ -554,9 +583,9 @@ create function public.society_create_monthly_crown(p_month date,p_name text,p_t
 declare season uuid; team text; end_date date:= (p_month+interval '1 month - 1 day')::date;
 begin
  if not public.society_manage('crown') then raise exception 'Not authorized';end if;
- if p_month<'2027-01-01' or extract(day from p_month)<>1 or length(trim(p_name)) not between 1 and 100 or cardinality(p_teams) not between 2 and 8 or (extract(month from p_month)=1 and p_month='2027-01-01' and cardinality(p_teams)<>3) or (select count(distinct lower(trim(t))) from unnest(p_teams) t)<>cardinality(p_teams) or exists(select 1 from unnest(p_teams) t where t is null or length(trim(t)) not between 1 and 80) then raise exception 'Choose a valid month and distinct team names; January 2027 requires three teams';end if;
+ if p_month<'2027-01-01' or p_month is null or extract(day from p_month)<>1 or length(trim(p_name)) not between 1 and 100 or cardinality(p_teams) not between 2 and 8 or (extract(month from p_month)=1 and p_month='2027-01-01' and cardinality(p_teams)<>3) or (select count(distinct lower(trim(t))) from unnest(p_teams) t)<>cardinality(p_teams) or exists(select 1 from unnest(p_teams) t where t is null or length(trim(t)) not between 1 and 80) then raise exception 'Choose a valid month and distinct team names; January 2027 requires three teams';end if;
  perform pg_advisory_xact_lock(hashtextextended('society-crown-seasons',0));
- if exists(select 1 from public.crown_seasons s where s.starts_on<=end_date and s.ends_on>=p_month) then raise exception 'A season already overlaps this month';end if;
+ if exists(select 1 from public.crown_seasons s where (s.starts_on<=end_date and s.ends_on>=p_month) or lower(s.name)=lower(trim(p_name))) then raise exception 'A season already overlaps this month or has that name';end if;
  insert into public.crown_seasons(name,starts_on,ends_on,status) values(trim(p_name),p_month,end_date,'upcoming') returning id into season;
  foreach team in array p_teams loop insert into public.crown_teams(season_id,name,emoji) values(season,trim(team),'♛');end loop;
  return season;
@@ -582,6 +611,7 @@ begin
  if not found then raise exception 'New season not found';end if;
  if p_action='active' and s.status='upcoming' and today between s.starts_on and s.ends_on and not exists(select 1 from public.crown_seasons where status='active' and id<>p_season) then
   if (select count(*) from public.crown_teams where season_id=p_season)<2 then raise exception 'Create at least two teams';end if;
+  if exists(select 1 from public.crown_teams t where t.season_id=p_season and (select count(*) from public.society_crown_captains c join public.crown_enrollments e on e.season_id=c.season_id and e.team_id=c.team_id and e.user_id=c.user_id and e.status='approved' where c.team_id=t.id and public.society_approved(c.user_id))<>2) then raise exception 'Assign two approved leaders to every team before activation';end if;
   update public.crown_seasons set status='active' where id=p_season;
  elsif p_action='completed' and s.status='active' and today>s.ends_on then
   update public.crown_seasons set status='completed' where id=p_season;
@@ -589,4 +619,873 @@ begin
 end$$;
 revoke all on function public.society_create_monthly_crown(date,text,text[]),public.society_assign_crown(uuid,uuid,uuid),public.society_crown_lifecycle(uuid,text) from public,anon,authenticated;
 grant execute on function public.society_create_monthly_crown(date,text,text[]),public.society_assign_crown(uuid,uuid,uuid),public.society_crown_lifecycle(uuid,text) to authenticated;
+
+-- Verified production book rules: use a single lock+validation path for member
+-- and authorized on-behalf submissions; no auth impersonation or password changes.
+create function public.society_submit_crown_for(p_season uuid,p_member uuid,p_title text,p_author text,p_pages integer,p_rating numeric,p_completed date) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare season public.crown_seasons%rowtype; enrol public.crown_enrollments%rowtype; today date:=(now() at time zone 'America/Chicago')::date; day_total bigint; result uuid;
+begin
+ if not public.society_approved(auth.uid()) or not public.society_approved(p_member) then raise exception 'Approved campus membership required';end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_season||':'||p_member,0));
+ perform 1 from auth.users where id=p_member for update;
+ select * into season from public.crown_seasons where id=p_season for share;
+ if not found or season.starts_on<'2027-01-01' or season.status<>'active' or today not between season.starts_on and season.ends_on then raise exception 'Book logging is only open in an active current Crown season';end if;
+ select * into enrol from public.crown_enrollments where season_id=p_season and user_id=p_member and status='approved' and team_id is not null for share;
+ if not found or not (p_member=auth.uid() or public.society_manage('crown') or public.society_team_leader(p_season,enrol.team_id)) then raise exception 'Only the member, their team leader, or approved Crown HQ can submit this log';end if;
+ if coalesce(length(trim(p_title)),0) not between 1 and 250 or coalesce(length(trim(p_author)),0) not between 1 and 250 or p_pages is null or p_pages not between 1 and 1000 or p_rating is not null and p_rating not between 0 and 5 then raise exception 'Valid book title/author, 1–1000 pages, and rating 0–5 are required';end if;
+ if p_completed is null or p_completed not between season.starts_on and season.ends_on or p_completed>today or today>p_completed+3 then raise exception 'Log a completed book within three days and during this season';end if;
+ if exists(select 1 from public.crown_submissions s where s.user_id=p_member and s.season_id=p_season and s.status='eligible' and lower(trim(s.book_title))=lower(trim(p_title)) and lower(trim(s.book_author))=lower(trim(p_author))) then raise exception 'This book was already logged this month';end if;
+ select coalesce(sum(s.pages_read),0) into day_total from public.crown_submissions s where s.user_id=p_member and s.status='eligible' and (s.created_at at time zone 'America/Chicago')::date=today;
+ if day_total+p_pages>1000 then raise exception 'Daily limit exceeded. A Bestie may log at most 1000 pages per day';end if;
+ insert into public.crown_submissions(season_id,enrollment_id,user_id,team_id,book_title,book_author,pages_read,rating,completed_on,status)
+ values(p_season,enrol.id,p_member,enrol.team_id,trim(p_title),trim(p_author),p_pages,p_rating,p_completed,'eligible') returning id into result;
+ if p_member<>auth.uid() then
+ insert into public.society_crown_audit(season_id,record_id,actor_id,action,after_row) select p_season,result,auth.uid(),'add for member',to_jsonb(s) from public.crown_submissions s where s.id=result;
+ end if;
+ return result;
+end$$;
+revoke all on function public.society_submit_crown_for(uuid,uuid,text,text,integer,numeric,date) from public,anon,authenticated;
+grant execute on function public.society_submit_crown_for(uuid,uuid,text,text,integer,numeric,date) to authenticated;
+
+-- Journal rows remain owner-only under the existing RLS. Only public review
+-- fields leave the server via this narrowly projected RPC; private_notes never do.
+create function public.society_public_reviews(p_limit integer default 24,p_offset integer default 0) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+ if not public.society_approved(auth.uid()) then raise exception 'Approved membership required';end if;
+ if p_limit is null or p_offset is null or p_limit not between 1 and 50 or p_offset not between 0 and 10000 then raise exception 'Invalid page';end if;
+ return coalesce((select jsonb_agg(to_jsonb(r) order by r.created_at desc,r.id) from (
+ select j.id,j.book_id,b.title,b.author,p.display_name,j.rating,j.review_text,j.has_spoilers,j.created_at
+ from public.library_journal_entries j join public.library_books b on b.id=j.book_id join public.profiles p on p.id=j.user_id
+ where j.visibility='public' and nullif(trim(j.review_text),'') is not null and p.membership_status='approved'
+ order by j.created_at desc,j.id limit p_limit offset p_offset) r),'[]'::jsonb);
+end$$;
+revoke all on function public.society_public_reviews(integer,integer) from public,anon,authenticated;
+grant execute on function public.society_public_reviews(integer,integer) to authenticated;
+
+-- 2027 privacy gate: retain historical access and route the current competition
+-- through own-team or authorized Council score paths.
+create function public.society_is_new_crown(p_season uuid) returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.crown_seasons s where s.id=p_season and s.starts_on>='2027-01-01')
+$$;
+revoke all on function public.society_is_new_crown(uuid) from public,anon,authenticated;
+grant execute on function public.society_is_new_crown(uuid) to authenticated;
+create policy society_crown_submissions_private_2027 on public.crown_submissions as restrictive for select to authenticated using (
+ not public.society_is_new_crown(season_id)
+ or public.society_manage('crown') or (public.society_approved(auth.uid()) and user_id=auth.uid()) or team_id=public.society_my_team(season_id)
+);
+create policy society_crown_submissions_anon_private on public.crown_submissions as restrictive for select to anon using(false);
+
+-- Backward-compatible replacements of the exact audited production routines.
+CREATE OR REPLACE FUNCTION public.submit_crown_book(p_season_id uuid, p_book_title text, p_book_author text, p_pages_read integer, p_rating numeric, p_completed_on date)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_enrollment_id uuid;
+  v_team_id uuid;
+  v_starts_on date;
+  v_ends_on date;
+  v_season_status text;
+  v_submission_id uuid;
+  v_today date;
+  v_daily_pages bigint;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN RETURN public.society_submit_crown_for(p_season_id,auth.uid(),p_book_title,p_book_author,p_pages_read,p_rating,p_completed_on); END IF;
+
+  IF v_user_id IS NULL
+     OR NOT public.is_approved_bestie()
+  THEN
+    RAISE EXCEPTION
+      'Approved campus membership is required.';
+  END IF;
+
+  SELECT starts_on, ends_on, status
+  INTO v_starts_on, v_ends_on, v_season_status
+  FROM public.crown_seasons
+  WHERE id = p_season_id
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Monthly Crown season not found.';
+  END IF;
+
+  IF v_season_status <> 'active' THEN
+    RAISE EXCEPTION
+      'Book submissions are only open during an active Crown season.';
+  END IF;
+
+  SELECT e.id, e.team_id
+  INTO v_enrollment_id, v_team_id
+  FROM public.crown_enrollments e
+  JOIN public.crown_teams t
+    ON t.id = e.team_id
+   AND t.season_id = e.season_id
+  WHERE e.user_id = v_user_id
+    AND e.season_id = p_season_id
+    AND e.status = 'approved'
+  LIMIT 1;
+
+  IF v_enrollment_id IS NULL THEN
+    RAISE EXCEPTION
+      'You are not approved for this Crown season.';
+  END IF;
+
+  IF p_book_title IS NULL
+     OR char_length(btrim(p_book_title)) NOT BETWEEN 1 AND 250
+     OR p_book_author IS NULL
+     OR char_length(btrim(p_book_author)) NOT BETWEEN 1 AND 250
+  THEN
+    RAISE EXCEPTION
+      'A valid book title and author are required.';
+  END IF;
+
+  IF p_pages_read IS NULL
+     OR p_pages_read NOT BETWEEN 1 AND 1000
+  THEN
+    RAISE EXCEPTION
+      'Pages must be between 1 and 1000.';
+  END IF;
+
+  IF p_rating IS NOT NULL
+     AND p_rating NOT BETWEEN 0 AND 5
+  THEN
+    RAISE EXCEPTION
+      'Rating must be between 0 and 5.';
+  END IF;
+
+  v_today :=
+    (now() AT TIME ZONE 'America/Chicago')::date;
+
+  IF p_completed_on IS NULL
+     OR p_completed_on < v_starts_on
+     OR p_completed_on > v_ends_on
+     OR p_completed_on > v_today
+  THEN
+    RAISE EXCEPTION
+      'Completion date must be within the season and not in the future.';
+  END IF;
+
+  IF v_today > p_completed_on + 3 THEN
+    RAISE EXCEPTION
+      'Books must be logged within 3 days of completion.';
+  END IF;
+
+  -- Serialize submissions by the same Bestie.
+  PERFORM 1
+  FROM auth.users
+  WHERE id = v_user_id
+  FOR UPDATE;
+
+  -- Prevent duplicate books within this season.
+  IF EXISTS (
+    SELECT 1
+    FROM public.crown_submissions s
+    WHERE s.user_id = v_user_id
+      AND s.season_id = p_season_id
+      AND s.status = 'eligible'
+      AND lower(btrim(s.book_title)) =
+          lower(btrim(p_book_title))
+      AND lower(btrim(s.book_author)) =
+          lower(btrim(p_book_author))
+  ) THEN
+    RAISE EXCEPTION
+      'You have already logged this book this month.';
+  END IF;
+
+  -- Count all eligible pages submitted today,
+  -- using Central Time rather than completion date.
+  SELECT COALESCE(SUM(s.pages_read), 0)
+  INTO v_daily_pages
+  FROM public.crown_submissions s
+  WHERE s.user_id = v_user_id
+    AND s.status = 'eligible'
+    AND s.created_at >=
+      (v_today::timestamp AT TIME ZONE 'America/Chicago')
+    AND s.created_at <
+      ((v_today + 1)::timestamp AT TIME ZONE 'America/Chicago');
+
+  IF v_daily_pages + p_pages_read > 1000 THEN
+    RAISE EXCEPTION
+      'Daily limit exceeded. You can log a maximum of 1000 pages per day.';
+  END IF;
+
+  INSERT INTO public.crown_submissions (
+    season_id,
+    enrollment_id,
+    user_id,
+    team_id,
+    book_title,
+    book_author,
+    pages_read,
+    rating,
+    completed_on,
+    status
+  )
+  VALUES (
+    p_season_id,
+    v_enrollment_id,
+    v_user_id,
+    v_team_id,
+    btrim(p_book_title),
+    btrim(p_book_author),
+    p_pages_read,
+    p_rating,
+    p_completed_on,
+    'eligible'
+  )
+  RETURNING id INTO v_submission_id;
+
+  RETURN v_submission_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_crown_team_leaderboard(p_season_id uuid)
+ RETURNS TABLE(team_id uuid, team_name text, team_emoji text, total_pages bigint, books_logged bigint, contributing_members bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+
+  IF auth.uid() IS NULL
+     OR NOT public.is_approved_bestie()
+  THEN
+    RAISE EXCEPTION
+      'Approved campus membership required.';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    t.id,
+    t.name,
+    t.emoji,
+    COALESCE(SUM(sub.pages_read), 0)::bigint,
+    COUNT(sub.id)::bigint,
+    COUNT(DISTINCT sub.user_id)::bigint
+  FROM public.crown_teams t
+  LEFT JOIN public.crown_submissions sub
+    ON sub.team_id = t.id
+   AND sub.season_id = p_season_id
+   AND sub.status = 'eligible'
+  WHERE t.season_id = p_season_id
+    AND (NOT public.society_is_new_crown(p_season_id) OR public.society_manage('crown') OR t.id=public.society_my_team(p_season_id))
+  GROUP BY t.id, t.name, t.emoji
+  ORDER BY
+    COALESCE(SUM(sub.pages_read), 0) DESC,
+    t.name ASC;
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_crown_member_leaderboard(p_season_id uuid)
+ RETURNS TABLE(user_id uuid, display_name text, team_id uuid, team_name text, total_pages bigint, books_logged bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+
+  IF auth.uid() IS NULL
+     OR NOT public.is_approved_bestie()
+  THEN
+    RAISE EXCEPTION
+      'Approved campus membership required.';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    e.user_id,
+    COALESCE(p.display_name, 'Bestie'),
+    t.id,
+    t.name,
+    COALESCE(SUM(sub.pages_read), 0)::bigint,
+    COUNT(sub.id)::bigint
+  FROM public.crown_enrollments e
+  JOIN public.crown_teams t
+    ON t.id = e.team_id
+   AND t.season_id = e.season_id
+  LEFT JOIN public.profiles p
+    ON p.id = e.user_id
+  LEFT JOIN public.crown_submissions sub
+    ON sub.enrollment_id = e.id
+   AND sub.status = 'eligible'
+  WHERE e.season_id = p_season_id
+    AND e.status = 'approved'
+    AND (NOT public.society_is_new_crown(p_season_id) OR public.society_manage('crown') OR e.user_id=auth.uid() OR public.society_team_leader(p_season_id,t.id))
+  GROUP BY
+    e.user_id,
+    p.display_name,
+    t.id,
+    t.name
+  ORDER BY
+    COALESCE(SUM(sub.pages_read), 0) DESC,
+    COALESCE(p.display_name, 'Bestie') ASC;
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.review_crown_submission(p_submission_id uuid, p_status text, p_pages_read integer, p_staff_note text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS(SELECT 1 FROM public.crown_submissions cs WHERE cs.id=p_submission_id AND public.society_is_new_crown(cs.season_id)) THEN RAISE EXCEPTION 'Use the new High Council Crown log correction tool'; END IF;
+
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_staff()
+  THEN
+    RAISE EXCEPTION
+      'Campus staff access required.';
+  END IF;
+
+  IF p_status IS NULL
+     OR p_status NOT IN ('eligible', 'voided')
+  THEN
+    RAISE EXCEPTION
+      'Invalid submission status.';
+  END IF;
+
+  IF p_pages_read IS NULL
+     OR p_pages_read NOT BETWEEN 1 AND 10000
+  THEN
+    RAISE EXCEPTION
+      'Invalid page count.';
+  END IF;
+
+  UPDATE public.crown_submissions
+  SET
+    status = p_status,
+    pages_read = p_pages_read,
+    staff_note = p_staff_note,
+    reviewed_by = auth.uid(),
+    reviewed_at = now(),
+    updated_at = now()
+  WHERE id = p_submission_id;
+
+  RETURN FOUND;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_assign_crown_dorm(p_season_id uuid, p_user_id uuid, p_team_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_enrollment_id uuid;
+  v_count integer;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN PERFORM public.society_assign_crown(p_season_id,p_team_id,p_user_id); RETURN; END IF;
+  IF auth.uid() IS NULL OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION
+      'Only campus administrators can assign dorm residents';
+  END IF;
+
+  IF p_season_id IS NULL
+     OR p_user_id IS NULL
+     OR p_team_id IS NULL THEN
+    RAISE EXCEPTION
+      'Season, member and team are required';
+  END IF;
+
+  -- Serialize changes for this member and season.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      p_season_id::text || ':' || p_user_id::text,
+      0
+    )
+  );
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = p_user_id
+      AND membership_status = 'approved'
+  ) THEN
+    RAISE EXCEPTION
+      'Only approved campus members can be assigned';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.crown_seasons
+    WHERE id = p_season_id
+  ) THEN
+    RAISE EXCEPTION
+      'Monthly Crown season not found';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.crown_teams
+    WHERE id = p_team_id
+      AND season_id = p_season_id
+  ) THEN
+    RAISE EXCEPTION
+      'Selected team does not belong to this season';
+  END IF;
+
+  -- UUID-safe enrollment lookup.
+  SELECT count(*)
+  INTO v_count
+  FROM public.crown_enrollments
+  WHERE user_id = p_user_id
+    AND season_id = p_season_id;
+
+  IF v_count > 1 THEN
+    RAISE EXCEPTION
+      'Multiple enrollment records found for this member and season; reconcile them first';
+  END IF;
+
+  IF v_count = 0 THEN
+    INSERT INTO public.crown_enrollments
+      (user_id, season_id, team_id, status)
+    VALUES
+      (p_user_id, p_season_id, p_team_id, 'approved')
+    RETURNING id INTO v_enrollment_id;
+
+  ELSE
+    SELECT id
+    INTO STRICT v_enrollment_id
+    FROM public.crown_enrollments
+    WHERE user_id = p_user_id
+      AND season_id = p_season_id;
+
+    UPDATE public.crown_enrollments
+    SET team_id = p_team_id,
+        status = 'approved'
+    WHERE id = v_enrollment_id;
+  END IF;
+
+  -- Preserve earned pages when transferring a resident.
+  -- Existing submissions follow the member to their new team.
+  UPDATE public.crown_submissions
+  SET team_id = p_team_id,
+      enrollment_id = v_enrollment_id,
+      updated_at = now()
+  WHERE season_id = p_season_id
+    AND user_id = p_user_id
+    AND (
+      team_id IS DISTINCT FROM p_team_id
+      OR enrollment_id IS DISTINCT FROM v_enrollment_id
+    );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_unassign_crown_dorm(p_season_id uuid, p_user_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_enrollment public.crown_enrollments%ROWTYPE;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN RAISE EXCEPTION 'Use the new Crown roster; historical team attribution must be retained'; END IF;
+
+  -- Only authorized campus administrators.
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+
+    RAISE EXCEPTION
+      'Only Campus administrators can remove dorm assignments.'
+      USING ERRCODE = '42501';
+
+  END IF;
+
+  -- Find the member's existing enrollment.
+  SELECT *
+  INTO v_enrollment
+  FROM public.crown_enrollments
+  WHERE season_id = p_season_id
+    AND user_id = p_user_id
+  FOR UPDATE;
+
+  -- Verify an approved dorm assignment exists.
+  IF NOT FOUND
+     OR v_enrollment.team_id IS NULL
+     OR v_enrollment.status <> 'approved' THEN
+
+    RETURN jsonb_build_object(
+      'success', false,
+      'message', 'No approved dorm assignment was found.'
+    );
+
+  END IF;
+
+  -- Remove dorm assignment while keeping
+  -- the enrollment and reading history.
+  UPDATE public.crown_enrollments
+  SET
+    team_id = NULL,
+    status = 'pending'
+  WHERE id = v_enrollment.id;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'message', 'Dorm assignment removed; enrollment retained.'
+  );
+
+EXCEPTION
+  WHEN not_null_violation OR check_violation THEN
+
+    RAISE EXCEPTION
+      'Current enrollment constraints do not allow an unassigned pending resident. Inspect crown_enrollments constraints before changing the schema.';
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_activate_crown_season(p_season_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_season record;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN PERFORM public.society_crown_lifecycle(p_season_id,'active'); RETURN true; END IF;
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION
+      'Campus administrator access required';
+  END IF;
+
+  IF p_season_id IS NULL THEN
+    RAISE EXCEPTION 'Season is required';
+  END IF;
+
+  SELECT id, status, starts_on, ends_on
+  INTO v_season
+  FROM public.crown_seasons
+  WHERE id = p_season_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Monthly Crown season not found';
+  END IF;
+
+  IF v_season.status <> 'upcoming' THEN
+    RAISE EXCEPTION
+      'Only upcoming seasons can be activated';
+  END IF;
+
+  IF CURRENT_DATE < v_season.starts_on THEN
+    RAISE EXCEPTION
+      'This season cannot be activated before its start date';
+  END IF;
+
+  IF CURRENT_DATE > v_season.ends_on THEN
+    RAISE EXCEPTION
+      'This season has already passed its end date';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.crown_teams
+    WHERE season_id = p_season_id
+  ) THEN
+    RAISE EXCEPTION
+      'Create at least one team before activating the season';
+  END IF;
+
+  UPDATE public.crown_seasons
+  SET status = 'active'
+  WHERE id = p_season_id;
+
+  RETURN true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_complete_crown_season(p_season_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_season record;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN PERFORM public.society_crown_lifecycle(p_season_id,'completed'); RETURN true; END IF;
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION
+      'Campus administrator access required';
+  END IF;
+
+  IF p_season_id IS NULL THEN
+    RAISE EXCEPTION 'Season is required';
+  END IF;
+
+  SELECT id, status, ends_on
+  INTO v_season
+  FROM public.crown_seasons
+  WHERE id = p_season_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Monthly Crown season not found';
+  END IF;
+
+  IF v_season.status <> 'active' THEN
+    RAISE EXCEPTION
+      'Only active seasons can be completed';
+  END IF;
+
+  IF CURRENT_DATE < v_season.ends_on THEN
+    RAISE EXCEPTION
+      'This season cannot be completed before its end date';
+  END IF;
+
+  UPDATE public.crown_seasons
+  SET status = 'completed'
+  WHERE id = p_season_id;
+
+  RETURN true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_create_crown_season(p_name text, p_starts_on date, p_ends_on date)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_name text := pg_catalog.btrim(p_name);
+BEGIN
+  IF p_starts_on>='2027-01-01' THEN RAISE EXCEPTION 'Create the season and teams in the new High Council'; END IF;
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION 'Campus administrator access required';
+  END IF;
+
+  IF v_name IS NULL
+     OR pg_catalog.char_length(v_name) NOT BETWEEN 1 AND 100 THEN
+    RAISE EXCEPTION 'Season name must contain 1 to 100 characters';
+  END IF;
+
+  IF p_starts_on IS NULL OR p_ends_on IS NULL
+     OR p_ends_on < p_starts_on THEN
+    RAISE EXCEPTION 'Enter valid season dates';
+  END IF;
+
+  IF p_starts_on <= CURRENT_DATE THEN
+    RAISE EXCEPTION 'New seasons must begin in the future';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.crown_seasons
+    WHERE pg_catalog.lower(name) = pg_catalog.lower(v_name)
+  ) THEN
+    RAISE EXCEPTION 'A Crown season already has this name';
+  END IF;
+
+  INSERT INTO public.crown_seasons (
+    name, starts_on, ends_on, status
+  )
+  VALUES (
+    v_name, p_starts_on, p_ends_on, 'upcoming'
+  )
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_update_crown_season(p_season_id uuid, p_name text, p_starts_on date, p_ends_on date)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_name text := pg_catalog.btrim(p_name);
+  v_status text;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) OR p_starts_on>='2027-01-01' THEN RAISE EXCEPTION '2027 seasons are managed in the new High Council'; END IF;
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION 'Campus administrator access required';
+  END IF;
+
+  IF p_season_id IS NULL THEN
+    RAISE EXCEPTION 'Season is required';
+  END IF;
+
+  IF v_name IS NULL
+     OR pg_catalog.char_length(v_name) NOT BETWEEN 1 AND 100 THEN
+    RAISE EXCEPTION 'Season name must contain 1 to 100 characters';
+  END IF;
+
+  IF p_starts_on IS NULL OR p_ends_on IS NULL
+     OR p_ends_on < p_starts_on THEN
+    RAISE EXCEPTION 'Enter valid season dates';
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.crown_seasons
+  WHERE id = p_season_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Crown season not found';
+  END IF;
+
+  IF v_status <> 'upcoming' THEN
+    RAISE EXCEPTION 'Only upcoming seasons can be edited';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.crown_enrollments
+    WHERE season_id = p_season_id
+  ) OR EXISTS (
+    SELECT 1 FROM public.crown_submissions
+    WHERE season_id = p_season_id
+  ) THEN
+    RAISE EXCEPTION
+      'Season has participant or submission history; editing is locked';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.crown_seasons
+    WHERE id <> p_season_id
+      AND pg_catalog.lower(name) = pg_catalog.lower(v_name)
+  ) THEN
+    RAISE EXCEPTION 'A Crown season already has this name';
+  END IF;
+
+  UPDATE public.crown_seasons
+  SET name = v_name,
+      starts_on = p_starts_on,
+      ends_on = p_ends_on
+  WHERE id = p_season_id;
+
+  RETURN true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_create_crown_team(p_season_id uuid, p_name text, p_emoji text DEFAULT '👑'::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_name text := pg_catalog.btrim(p_name);
+  v_emoji text := COALESCE(
+    NULLIF(pg_catalog.btrim(p_emoji), ''),
+    '👑'
+  );
+  v_status text;
+BEGIN
+  IF public.society_is_new_crown(p_season_id) THEN RAISE EXCEPTION 'Create 2027 teams with the new monthly season'; END IF;
+  IF auth.uid() IS NULL
+     OR NOT public.is_campus_admin() THEN
+    RAISE EXCEPTION 'Campus administrator access required';
+  END IF;
+
+  IF v_name IS NULL
+     OR pg_catalog.char_length(v_name) NOT BETWEEN 1 AND 100 THEN
+    RAISE EXCEPTION 'Team name must contain 1 to 100 characters';
+  END IF;
+
+  IF pg_catalog.char_length(v_emoji) > 20 THEN
+    RAISE EXCEPTION 'Team emoji is too long';
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.crown_seasons
+  WHERE id = p_season_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Crown season not found';
+  END IF;
+
+  IF v_status <> 'upcoming' THEN
+    RAISE EXCEPTION 'Teams can only be created for upcoming seasons';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.crown_teams
+    WHERE season_id = p_season_id
+      AND pg_catalog.lower(name) = pg_catalog.lower(v_name)
+  ) THEN
+    RAISE EXCEPTION 'This season already has a team with that name';
+  END IF;
+
+  INSERT INTO public.crown_teams (
+    season_id, name, emoji
+  )
+  VALUES (
+    p_season_id, v_name, v_emoji
+  )
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.notify_crown_leaderboard_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_season_id uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_season_id := OLD.season_id;
+  ELSE
+    v_season_id := NEW.season_id;
+  END IF;
+
+  IF public.society_is_new_crown(v_season_id) THEN RETURN COALESCE(NEW,OLD); END IF;
+
+  PERFORM realtime.send(
+    jsonb_build_object(
+      'season_id', v_season_id,
+      'event', 'leaderboard_changed'
+    ),
+    'leaderboard_changed',
+    'crown-leaderboard-' || v_season_id::text,
+    false
+  );
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$function$;
+
+-- A final safety check stops activation if an unknown browser-callable definer RPC
+-- references raw Crown submissions. No database rows are included in the output.
+do $$
+declare unknown_name text;
+begin
+ select p.oid::regprocedure::text into unknown_name
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+ where n.nspname='public' and p.prokind='f' and p.prosecdef and p.prosrc ilike '%crown_submissions%'
+ and (has_function_privilege('authenticated',p.oid,'execute') or has_function_privilege('anon',p.oid,'execute'))
+ and p.proname not like 'society\_%'
+ and p.proname not in ('submit_crown_book','review_crown_submission','get_crown_team_leaderboard','get_crown_member_leaderboard','admin_assign_crown_dorm','admin_update_crown_season','admin_unassign_crown_dorm','notify_crown_leaderboard_change') limit 1;
+ if unknown_name is not null then raise exception 'Unexpected Crown RPC requires review: %',unknown_name;end if;
+end$$;
+-- pg_cron was confirmed installed in the production preflight. Hourly Chicago-aware
+-- check publishes no more than one weekly snapshot per active season.
+select cron.schedule('bestie-society-weekly-crown','5 * * * *','select public.society_publish_due_reports()');
 commit;
+
+-- A plain installation confirmation, without account data or production counts.
+select 'Society database installed' as society_activation;

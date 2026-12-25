@@ -1,4 +1,3 @@
--- Run AFTER main migration and security review, only if pg_cron is installed.
--- The reporting function itself checks eligibility, season dates and seven-day cadence.
--- Hourly schedule allows Chicago DST without changing the member report date.
-select cron.schedule('bestie-society-weekly-crown','5 * * * *','select public.society_publish_due_reports()');
+-- SUPERSEDED: preflight confirmed pg_cron is installed, so the job is scheduled
+-- in the single activation transaction in 20270101_society_functions.sql.
+select 'Use 20270101_society_functions.sql' as instruction;

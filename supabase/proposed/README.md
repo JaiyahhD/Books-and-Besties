@@ -1,13 +1,51 @@
-# Bestie Society functional batch — staged Supabase activation
-**These files are proposed, not applied.** Never run the old starter `supabase/schema.sql` on this live project. The existing account IDs, November data, storage, and calendar remain untouched.
+# Bestie Society database activation (verified preflight)
 
-1. Run `00_read_only_preflight.sql` in the Supabase SQL Editor and share/export its result. Review live function bodies, grants, constraints and access policies before running any write SQL. The live schema export matches the columns used here, but constraints and function policies are not yet verified. Also verify all storage/calendar backups.
-2. Test on a restored test project first. Then run `20270101_society_functions.sql` once as the database owner. It uses a transaction and adds new tables/functions/policies/triggers; it does not drop or reset historical data/auth. Treat any error as a blocker, not a reason to rerun partial statements. This script has static checks, not live PostgreSQL testing.
-3. Review and separately apply `20270101_crown_privacy_gate.sql` before January competition goes live. It restricts direct new-season submissions and revokes the two known old unrestricted leaderboard RPCs. Inspect all other old security-definer functions/views to ensure no leakage. The old leaderboard widgets will no longer work; use the new Council Crown tabs. Do not claim privacy is enforced until tested with two members on different teams, a guest, and an admin.
-4. Activate the scheduled report job with `20270101_schedule_reports.sql` only after verifying pg_cron is installed and the score privacy/weekly report tests pass. Before then, HQ may use the due-report button, which cannot publish early or twice within seven days.
-5. Grant scoped permissions to verified user IDs in `society_permissions` (do not assign by display name). Existing approved campus admins have Editions/Activities/Crown/Treasury access. No user, including admin, automatically has shipping access. Explicitly grant `fulfillment` only to trusted fulfillment staff. The shipping table has no browser SELECT grant and its address RPC is scope-checked. Addresses are deleted on decline or fulfillment.
-6. Verify January's published Society Selection (Immortal Dark) in High Council → Monthly Editions. The same user-provided details also work as a homepage fallback before migration. Create the January competition and three teams; assign two Oathkeepers to each via HQ. The user must supply team names.
-7. In High Council → Enchanted Quarters, choose source activities and prepare each month as drafts. Review each month's prompts, publish when ready. Alphabet Rush automatically archives completed rounds and creates a maximum of three; completion snapshots are visible/zoomable. Keep the old source records.
-8. Configure real shop listings (stock, dates, price, item limits) in Royal Treasury; nothing physical is invented or automatically published. The approved rate defaults are seeded. Digital cosmetic styles are preset themes. Mystery listing purchases record a collectible, not a randomized loot system.
-9. Test every reward trigger with real constraints and RLS before enabling it. Current implementation treats a nonempty public review of a completed library book as eligible; each book is awarded once per member and adds 25 Crown bonus points once per season. Edits do not create extra Everglows. Activity rewards are once per qualifying source; removing marks/claims does not automatically claw back balances (HQ can correct using a logged adjustment). Verify actual prior Crown book logging rules before implementing leader-on-behalf submissions. Leader corrections/voids preserve audit history. Finalization awards tied winners, plus highest eligible page count per team, and stores crests.
-10. Required QA: wrong-team API reads and legacy leaderboard access; active season time windows; due-score notification idempotency; same-item repeated clicks; simultaneous stock redemption; insufficient available balance; monthly physical cap across products; invalid/foreign shipping; concurrent approval/decline; shipping access; journal privacy; 26-letter round transitions; member and limited-staff sessions; phone layout.
+The December 25 preflight confirmed pg_cron, the current Crown constraints
+and the exact original book submission function. It also found the original
+cross-team leaderboard routines. The activation script now integrates
+backward-compatible privacy guards, the verified 1,000-page daily limit,
+three-day entry window, duplicate-book checks, leader-on-behalf entries,
+and weekly scheduling inside the same transaction. Pre-2027 records retain
+their original workflows.
+
+**Do not run the obsolete repository starter schema.** The activation is a
+one-time transaction. Prefer a restored test project; verify the recent
+database backup and separately back up storage/calendar. Run only
+20270101_society_functions.sql in the correct project's SQL Editor as the
+database owner. On error, the transaction rolls back; send the exact error
+rather than manually running pieces. Do not rerun after a successful activation.
+After commit the script returns a plain installation confirmation. The old
+separate privacy and scheduler files are superseded.
+
+Verify specific staff accounts and role scopes in the private database. No
+staff IDs, staff roster, or identity fingerprints are stored in the repository.
+Fulfillment permissions must be granted explicitly to authorized shipping
+staff in the database. No administrator inherits shipping-address access
+automatically.
+
+The January Society Selection is Immortal Dark. Create a January Crown season
+and three teams from High Council → Monthly Crown; assign two approved leaders
+to each team before activation. If an old season remains active, complete it
+using the legacy admin workflow without deleting its history. Select the
+source configs for the three monthly activities and prepare drafts in the new
+Enchanted Quarters editor. Inventory must be configured by HQ; physical
+orders hold currency until approved, not guaranteed stock.
+
+Core member scores, reports, rewards and shop checkout use server-side
+authorization. Existing journal rows retain owner-only RLS; public reviews are
+exposed through an explicit projection containing no private notes; new review
+forms default to public only for the review itself. A qualifying review is
+nonempty, public, and tied to a completed library book. Prior posted reviews
+are not automatically backfilled. Activity awards are once per qualifying
+source; undo marks/claims do not automatically claw back spent Everglows (HQ
+can log a correction). Mystery listings award the configured collectible,
+not a random loot draw. Finalization is one-time and awards tied winning
+teams and tied highest page counts per team.
+
+**QA still required:** static SQL/JS consistency checks are not a real
+Postgres execution, browser test, or security test. Test with two separate
+team accounts, logged out, full HQ, and limited HQ. Verify raw old leaderboard
+RPCs show only permitted current scores, schedule cadence, 26-letter rounds,
+wallet duplicate requests/concurrent stock decisions, caps, shipping
+permissions, journal privacy and mobile layouts. Never deploy the branch to
+production until these tests are satisfactory.

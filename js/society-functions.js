@@ -105,10 +105,16 @@ async function crownHQ(c,panel){
  selectSeason.onchange=()=>load().catch(e=>showError(section,e));await load();
 }
 async function correctLogs(c,season,team,label){
- const d=openDialog(label+" · Book logs",'<div id="log-list">Loading…</div>');const target=q(d,"log-list"),{client}=c;
+ const d=openDialog(label+" · Book logs",'<div id="log-add"></div><div id="log-list">Loading…</div>');const target=q(d,"log-list"),{client}=c;
  async function show(){const rows=requireData(await client.rpc("society_team_logs",{p_season:season,p_team:team}));target.innerHTML='<div class="bb-scroll-list bb-list">'+(rows.map(r=>'<article class="bb-list-item"><strong>'+safe(r.display_name)+' · '+safe(r.book_title)+'</strong><p>'+safe(r.book_author)+' · '+r.pages_read+' pages · '+safe(r.status)+'</p><button class="bb-btn light" data-edit="'+r.id+'">Correct / void</button></article>').join("")||"<p>No books logged.</p>")+'</div>';target.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(rows.find(r=>r.id===b.dataset.edit)))}
- function edit(r){const editDlg=openDialog("Correct book",'<form class="bb-list">'+field("Title","title","text",true,r.book_title)+field("Author","author","text",true,r.book_author)+field("Pages","pages","number",true,r.pages_read,'min="1" max="10000"')+field("Completed on","completed","date",true,r.completed_on)+field("Rating","rating","number",false,r.rating,'min="0" max="5" step=".5"')+'<label><input type="checkbox" name="remove"> Void this log (audit history retained)</label>'+submit("Save correction")+'</form>');bindForm(editDlg,async(f,form,status)=>{requireData(await client.rpc("society_crown_correct",{p_id:r.id,p_title:f.get("title"),p_author:f.get("author"),p_pages:Number(f.get("pages")),p_completed:f.get("completed"),p_rating:f.get("rating")?Number(f.get("rating")):null,p_remove:f.has("remove")}));editDlg.close();await show()})}
- try{await show()}catch(e){showError(target,e)}
+ function edit(r){const editDlg=openDialog("Correct book",'<form class="bb-list">'+field("Title","title","text",true,r.book_title)+field("Author","author","text",true,r.book_author)+field("Pages","pages","number",true,r.pages_read,'min="1" max="1000"')+field("Completed on","completed","date",true,r.completed_on)+field("Rating","rating","number",false,r.rating,'min="0" max="5" step=".5"')+'<label><input type="checkbox" name="remove"> Void this log (audit history retained)</label>'+submit("Save correction")+'</form>');bindForm(editDlg,async(f,form,status)=>{requireData(await client.rpc("society_crown_correct",{p_id:r.id,p_title:f.get("title"),p_author:f.get("author"),p_pages:Number(f.get("pages")),p_completed:f.get("completed"),p_rating:f.get("rating")?Number(f.get("rating")):null,p_remove:f.has("remove")}));editDlg.close();await show()})}
+ try{
+ const roster=requireData(await client.rpc("society_team_roster",{p_season:season,p_team:team}));
+ const add=q(d,"log-add");
+ add.innerHTML='<details class="bb-card"><summary>Add a completed book for a team member</summary><p>Same rules: within 3 days, no duplicates, up to 1,000 pages per day.</p><form class="bb-list">'+select("Team member","member",roster.map(r=>[r.user_id,r.display_name]))+field("Title","title","text",true,"",'maxlength=250')+field("Author","author","text",true,"",'maxlength=250')+field("Pages","pages","number",true,"",'min=1 max=1000')+field("Date completed","completed","date",true,c.chicago(),'max="'+c.chicago()+'"')+field("Rating (optional)","rating","number",false,"",'min=0 max=5 step=.5')+submit("Submit completed book")+'</form></details>';
+ bindForm(add,async(f,form,status)=>{requireData(await client.rpc("society_submit_crown_for",{p_season:season,p_member:f.get("member"),p_title:f.get("title"),p_author:f.get("author"),p_pages:Number(f.get("pages")),p_rating:f.get("rating")===""?null:Number(f.get("rating")),p_completed:f.get("completed")}));msg(status,"Book logged. The original team attribution and submitter are recorded.");await show()});
+ await show()
+ }catch(e){showError(target,e)}
 }
 async function treasury(c,panel){
  const {client}=c;panel.innerHTML='<div id="treasury-tabs"></div>';
@@ -184,5 +190,12 @@ async function alphabetNav(c){
  }
  await update();setInterval(()=>{if(document.visibilityState==="visible")update().catch(()=>{})},15000);
 }
-window.BB_SOCIETY_FUNCTIONS={vault,council,team,rounds,distinction,decorate,alphabetNav};
+async function reviews(c){
+ if(!c.approved)return;
+ const section=document.createElement("section");section.className="bb-card bb-section";section.innerHTML='<div class="bb-section-head"><h2>From the Besties</h2>'+c.link("journal.html","Write a review","bb-btn light")+'</div><p>Published book reviews from the Society. Private notes are never included.</p><div id="public-review-list" class="bb-list"></div><div class="bb-section-head"><button class="bb-btn light" id="review-prev">Previous</button><button class="bb-btn light" id="review-next">Next</button></div>';
+ c.main.insertBefore(section,c.main.querySelector("footer"));const list=q(section,"public-review-list"),prev=q(section,"review-prev"),next=q(section,"review-next");let offset=0;
+ async function load(){prev.disabled=true;next.disabled=true;const r=await c.client.rpc("society_public_reviews",{p_limit:6,p_offset:offset});if(r.error){list.textContent="Public review viewing is not yet available.";return}const rows=r.data||[];list.innerHTML=rows.map(x=>'<article class="bb-list-item"><div class="bb-section-head"><strong>'+safe(x.title)+' · '+safe(x.author)+'</strong><span class="bb-tag">'+(x.rating===null?"Unrated":"★ "+safe(x.rating))+'</span></div><small>'+safe(x.display_name)+'</small><details '+(x.has_spoilers?"":"")+'><summary>'+ (x.has_spoilers?"Read review (contains spoilers)":"Read review")+'</summary><p class="bb-chat-text">'+safe(x.review_text)+'</p></details></article>').join("")||"<p>No published reviews on this page.</p>";prev.disabled=offset===0;next.disabled=rows.length<6;}
+ prev.onclick=()=>{offset=Math.max(0,offset-6);load()};next.onclick=()=>{offset+=6;load()};await load();
+}
+window.BB_SOCIETY_FUNCTIONS={vault,council,team,rounds,distinction,decorate,alphabetNav,reviews};
 })();
