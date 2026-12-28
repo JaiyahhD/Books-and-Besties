@@ -36,3 +36,15 @@ test('real logging form previews disabled fields with no submission handler; cha
  assert.match(chambers,/if\(needsAgreement&&!preseason\)/);
  assert.match(chambers,/if\(preseason&&needsAgreement\)/);
 });
+
+test('page logging fields share aligned labels, full width and identical control height',()=>{
+ const form=lobby.split('async function crownReading(')[1].split('let logRows=')[0];
+ for(const label of ['Reading type','Book title','Author','Pages','Start date','End date / date read']){
+  assert.ok(form.includes('<label class="bb-field">'+label),label+' uses the common stacked field layout');
+ }
+ assert.match(form,/fieldset class="bb-list bb-crown-log-fields"/);
+ const css=read('css/society.css');
+ assert.match(css,/#society-main #crown-form \.bb-input\{display:block;width:100%;max-width:none;min-width:0;height:45px;box-sizing:border-box\}/);
+ assert.match(css,/\.bb-form-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/@media\(max-width:560px\)\{\.bb-form-grid\{grid-template-columns:1fr\}/);
+});

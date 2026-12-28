@@ -134,6 +134,12 @@ body.society-shell-page:not(.society-new) .login-logo,body.society-shell-page:no
 .bb-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
 .bb-field{display:grid;gap:5px;font-size:13px;font-weight:650;color:var(--bb-ink)}
 .bb-field .bb-input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+/* Crown reading form: every label sits above the field and all edges align. */
+#society-main #crown-form .bb-crown-log-fields{border:0;padding:0;margin:0;min-width:0;gap:12px}
+#society-main #crown-form .bb-field{min-width:0}
+#society-main #crown-form .bb-input{display:block;width:100%;max-width:none;min-width:0;height:45px;box-sizing:border-box}
+#society-main #crown-form .bb-form-grid{min-width:0;align-items:end}
+#society-main #crown-form .bb-btn{width:100%;box-sizing:border-box}
 .bb-field textarea,.bb-field select{font:inherit;background:#fffdf9;color:var(--bb-ink);border:1px solid var(--bb-line);border-radius:10px;padding:10px}
 .bb-form-status{min-height:1.2em;color:var(--bb-berry);font-size:13px}
 .bb-error{color:#a31337!important;background:#fff0f3;padding:8px;border-radius:8px}
