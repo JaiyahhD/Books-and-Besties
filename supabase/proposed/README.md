@@ -68,18 +68,20 @@ enforce access for the new Editions, Activities, Crown, Treasury and Fulfillment
 tools. Give fulfillment explicitly only to approved trusted staff.
 
 ## January preseason (20270120)
-After the existing January Crown and Council migrations, run
-`20270120_january_crown_preseason.sql` in the Supabase SQL Editor. In High
-Council → Monthly Crown → January preseason, schedule or reveal teams once
-all three teams have an approved Oathkeeper. Scheduling before December 30
-releases at 12:00 AM Central; scheduling on December 30 or 31 releases
-immediately. Canceling hides assignments and chat again without deleting
-messages. Members continue to acknowledge the existing Crown rules.
+After the existing January Crown and Council migrations, run the latest
+`20270120_january_crown_preseason.sql` in the Supabase SQL Editor. It can be
+rerun if the earlier manual-reveal version was installed. High Council
+assigns Besties to their teams normally; each approved assignment immediately
+unlocks its private team roster, dashboard, chat and disabled page-log
+preview. No reveal switch, date gate, or finished roster is needed. Removing
+an assignment revokes access. Members can acknowledge the Crown rules during
+preseason; the existing official-season acknowledgment requirement remains.
 The normal monthly scheduler activates a ready season at the first midnight
 Central; the database rejects January reading inserts until activation.
 Challenge dates and reports are unchanged.
 
 Before relying on this migration in production, verify using separate team
-accounts and a Council account: sealed rosters before reveal; assigned-only
-team and chat access after reveal; early RPC and direct insert rejection;
-disabled reading form; midnight rollover and normal challenge deadlines.
+accounts and a Council account: unassigned members cannot enter a team,
+each new assignment opens only its own team and chat, removals revoke access,
+RPC and direct inserts are rejected before launch, the preview is disabled,
+and midnight rollover and challenge deadlines still work.

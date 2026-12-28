@@ -246,10 +246,7 @@ async function crownAnnouncementAdmin(c,target,season){
  target.querySelectorAll("[data-delete-crown-announcement]").forEach(b=>b.onclick=async()=>{if(!confirm("Remove this Crown announcement?"))return;try{requireData(await client.from("society_crown_announcements").delete().eq("id",b.dataset.deleteCrownAnnouncement).eq("season_id",season.id));await crownAnnouncementAdmin(c,target,season)}catch(e){showError(q(target,"crown-announcement-status"),e)}});
 }
 async function crownHQ(c,panel,preferredId){
- const {client}=c;let seasonResult=await client.from("crown_seasons").select("id,name,starts_on,ends_on,status,preseason_reveal_at").gte("starts_on","2027-01-01").order("starts_on",{ascending:false});
- const preseasonInstalled=!seasonResult.error;
- if(!preseasonInstalled)seasonResult=await client.from("crown_seasons").select("id,name,starts_on,ends_on,status").gte("starts_on","2027-01-01").order("starts_on",{ascending:false});
- const seasons=requireData(seasonResult);
+ const {client}=c;const seasons=requireData(await client.from("crown_seasons").select("id,name,starts_on,ends_on,status").gte("starts_on","2027-01-01").order("starts_on",{ascending:false}));
  panel.innerHTML='<section class="bb-card"><div class="bb-section-head"><h2>Monthly Crown Management</h2><button class="bb-btn" id="new-season">Create monthly season</button></div><p>Prepare upcoming seasons in advance. Reading runs from the first through the day before the last day. A fully prepared season opens automatically at Central midnight; the last day is for winners and gifting.</p>'+(seasons.length?'<label class="bb-field">Season<select id="season-select" class="bb-input">'+seasons.map(s=>'<option value="'+s.id+'">'+safe(s.name)+' · '+safe(s.status)+' · '+safe(s.starts_on)+' – '+safe(s.ends_on)+'</option>').join("")+'</select></label>':'<p class="bb-empty">No new seasons yet. Create the January season above.</p>')+'<div id="crown-admin-panel"></div></section>';
  q(panel,"new-season").onclick=()=>{
    const existing=new Set(seasons.map(s=>s.starts_on.slice(0,7)));let month=new Date(c.edition.start+"T00:00:00Z");while(existing.has(month.toISOString().slice(0,7)))month.setUTCMonth(month.getUTCMonth()+1);
@@ -269,13 +266,8 @@ async function crownHQ(c,panel,preferredId){
  function editTeam(team){const d=openDialog(team?"Edit team":"Create a team",'<form class="bb-list">'+field("Team name","name","text",true,team?.team_name||"",'maxlength="80"')+field("Team symbol","emoji","text",false,teams.find(t=>t.id===team?.team_id)?.emoji||"♛",'maxlength="20"')+submit("Save team")+'</form>');bindForm(d,async(f,form,status)=>{requireData(await client.rpc("society_crown_team_save",{p_season:season.id,p_team:team?.team_id||null,p_name:f.get("name"),p_emoji:f.get("emoji"),p_delete:false}));d.close();await load()})}
  if(editable)q(section,"add-team").onclick=()=>editTeam(null);
  for(const [button,action] of [[q(section,"activate-season"),"active"],[q(section,"complete-season"),"completed"]])if(button)button.onclick=async()=>{if(!confirm("Change season status to "+action+"?"))return;try{requireData(await client.rpc("society_crown_lifecycle",{p_season:season.id,p_action:action}));await crownHQ(c,panel,season.id)}catch(e){showError(q(section,"season-message"),e)}};
- if(season.starts_on==="2027-01-01"&&editable&&c.chicago()<season.starts_on&&!preseasonInstalled){q(section,"season-message").textContent="Install the January preseason SQL to enable team reveals.";}
- if(season.starts_on==="2027-01-01"&&editable&&c.chicago()<season.starts_on&&preseasonInstalled){
-  const scheduled=!!season.preseason_reveal_at;
-  const control=document.createElement("section");control.className="bb-card bb-section";
-  control.innerHTML='<h3>✧ January preseason</h3><p>'+(scheduled?'Team reveal: '+safe(new Date(season.preseason_reveal_at).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"}))+' Central.':'Team assignments are private until you release them.')+'</p><p>Reveal teams from December 30 at midnight Central; chat and dashboards open, but page logging and trials stay locked until their scheduled openings.</p><button type="button" class="bb-btn" id="preseason-toggle">'+(scheduled?'Cancel team reveal':c.chicago()<"2026-12-30"?'Schedule December 30 team reveal':'Reveal teams now')+'</button><p role="status" id="preseason-status"></p>';
-  q(section,"season-message").after(control);
-  q(control,"preseason-toggle").onclick=async()=>{if(!confirm(scheduled?"Hide team access again? Existing messages will be retained.":"Release the prepared January team assignments from December 30?"))return;const b=q(control,"preseason-toggle");b.disabled=true;try{requireData(await client.rpc("society_crown_preseason_set",{p_season:season.id,p_reveal:!scheduled}));await crownHQ(c,panel,season.id);}catch(e){showError(q(control,"preseason-status"),e);b.disabled=false;}};
+ if(season.starts_on==="2027-01-01"&&editable&&c.chicago()<season.starts_on){
+  const notice=document.createElement("p");notice.className="bb-empty";notice.textContent="January preseason: each Bestie gets their private Team Chambers immediately after you assign them. No separate reveal is needed. Page logging stays locked until January 1 at midnight Central.";q(section,"season-message").after(notice);
  }
  const teamDetail=q(section,"crown-team-detail");let teamSeq=0;
  async function showTeam(t){const version=++teamSeq;section.querySelectorAll("[data-team]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.team===t.team_id)));teamDetail.innerHTML='<p>Opening '+safe(t.team_name)+'…</p>';const r=await client.rpc("society_team_roster",{p_season:season.id,p_team:t.team_id});if(version!==teamSeq||n!==generation)return;if(r.error){showError(teamDetail,r.error);return}let roster=r.data||[];
@@ -422,11 +414,8 @@ async function team(c){
  main.innerHTML=c.intro("The Team Chambers",staffView?"HQ · live team access":"Your private Monthly Crown space.")+'<div id="staff-team-switcher"></div><section class="bb-card" id="team-body">Loading your team…</section>'+c.footer();
  const target=c.$("team-body");target.dataset.seasonStatus=season?.status||"none";if(season)target.dataset.seasonId=season.id;
  if(!season){target.innerHTML='<h2>No current season</h2>'+c.link("monthly-crown.html","Return to Monthly Crown");return}
- const visibility=await client.rpc("society_crown_teams_visible",{p_season:season.id}),revealed=visibility.error?season.starts_on!=="2027-01-01"||season.status!=="upcoming":visibility.data===true;
- target.dataset.crownRevealed=String(revealed);
  const preseason=season.starts_on==="2027-01-01"&&season.status==="upcoming"&&c.chicago()<season.starts_on;
- if(preseason&&!revealed&&!c.isStaff){target.innerHTML='<h2>Team reveal coming soon</h2><p>HQ will reveal your assigned team from December 30. Page logging opens January 1 at midnight Central.</p>'+c.link("monthly-crown.html","Return to Monthly Crown");return;}
- const myTeam=requireData(await client.rpc("society_my_team",{p_season:season.id}));
+ const myTeam=requireData(await client.rpc("society_my_team",{p_season:season.id}));target.dataset.myTeam=myTeam||"";
  let teamId=myTeam,hqScores=null;
  if(c.isStaff){
   const r=await client.rpc("society_hq_scores",{p_season:season.id});if(!r.error)hqScores=r.data||[];
@@ -438,10 +427,11 @@ async function team(c){
   }
  }
  if(!teamId){target.innerHTML='<h2>Awaiting team assignment</h2>'+c.link("monthly-crown.html","Monthly Crown")+(c.isStaff?c.link("team-chambers.html?preview=1","Preview an active team","bb-btn light"):"");return}
- const supporting=!!hqScores&&c.isStaff;
+ const supporting=!!hqScores&&c.isStaff;let needsAgreement=false;
  if(!supporting){
  const agreement=await client.from("society_crown_agreements").select("rules_version").eq("season_id",season.id).eq("user_id",c.user.id).eq("rules_version","2027-01-v1").maybeSingle();
- if(agreement.error||!agreement.data){target.innerHTML='<h2>Acknowledge the Crown Society rules</h2><p>Read and agree to the rules to open your private team chambers.</p>'+c.link("monthly-crown.html","Return to Monthly Crown");return}
+ needsAgreement=!!agreement.error||!agreement.data;
+ if(needsAgreement&&!preseason){target.innerHTML='<h2>Acknowledge the Crown Society rules</h2><p>Read and agree to the rules to open your private team chambers.</p>'+c.link("monthly-crown.html","Return to Monthly Crown");return}
  }
  const scoreRequest=supporting?Promise.resolve({data:hqScores.find(t=>t.team_id===teamId),error:null}):client.rpc("society_crown_summary",{p_season_id:season.id});
  const [score,roster,lead,settings,tag]=await Promise.all([scoreRequest,client.rpc("society_team_roster",{p_season:season.id,p_team:teamId}),client.rpc("society_team_leader",{p_season:season.id,p_team:teamId}),client.from("society_team_settings").select("messenger_url").eq("team_id",teamId).maybeSingle(),client.from("society_editions").select("leader_title").eq("edition_month",season.starts_on.slice(0,7)+"-01").maybeSingle()]);
@@ -449,6 +439,11 @@ async function team(c){
  if(!summary){target.innerHTML="<p>Your team summary is unavailable.</p>";return}
  target.className="bb-team-workspace";target.dataset.teamTint=c.teamTint(summary.team_name);
  target.innerHTML=teamHero(c,{name:summary.team_name},season,summary,false,members.filter(m=>m.captain_slot).sort((a,b)=>a.captain_slot-b.captain_slot),label)+(preseason?'<p class="bb-card"><strong>✧ January preseason</strong> · Meet your team and get comfortable! Page logging unlocks January 1 at midnight Central.</p>':"")+teamTabs()+tabPanel("overview",'<div class="bb-bottom-grid"><section class="bb-card"><h2>'+safe(label)+'</h2><div class="bb-list">'+[1,2].map(slot=>'<div class="bb-stat"><span>'+safe(members.find(m=>m.captain_slot===slot)?.display_name||(slot===2?"Optional second leader":"Awaiting assignment"))+'</span><span>✦</span></div>').join("")+'</div><h3>Team roster</h3><div class="bb-scroll-list">'+members.map(m=>'<p>'+safe(m.display_name)+'</p>').join("")+'</div>'+(c.safeURL(settings.data?.messenger_url)?c.external(settings.data.messenger_url,"Messenger chat ↗"):'')+(leader?'<button class="bb-btn light" id="team-corrections">Review team book logs</button><form id="messenger-form" class="bb-list">'+field("Optional Messenger URL","url","url",false,settings.data?.messenger_url)+submit("Save Messenger link")+'</form>':'')+'</section><section class="bb-card"><h2>Your Crown adventure</h2><p>Log eligible pages in Reading Log. Enter your team games under Crown Trials once they are released.</p><h3>Crown Society</h3><p>Rules, announcements and scheduled score reveals are always available from Monthly Crown.</p>'+c.link("monthly-crown.html","Crown announcements & reports")+' '+c.link("crown-society.html","Read rules","bb-btn light")+'</section></div>')+tabPanel("reading",'<div id="team-reading-root"><p>Loading your log…</p></div>')+tabPanel("games",'<div id="team-trials-live"><p>Loading Crown Trials…</p></div>')+tabPanel("chat",'<section class="bb-card"><div class="bb-section-head"><h2>Team Chat</h2><button class="bb-btn light" id="chat-refresh">Refresh</button></div><div id="chat-list" class="bb-list bb-scroll-list">Loading thread…</div>'+(chatOpen?'<form class="bb-list" id="chat-form">'+area("Message","body","",true)+submit("Send to my team")+'</form>':'<p>Chat opens during the active season.</p>')+'</section>');
+ if(preseason&&needsAgreement){
+  const agreementNotice=document.createElement("section");agreementNotice.className="bb-card bb-section";
+  agreementNotice.innerHTML='<h3>Crown Society participation agreement</h3><p>You can explore your team now. Please '+c.link("crown-society.html","read the Crown rules","")+' and acknowledge them before the competition begins.</p><form class="bb-list"><label><input type="checkbox" name="agree" required> I have read and agree to the rules, gifting obligations, deadlines and consequences.</label>'+submit("Acknowledge the rules")+'</form>';
+  target.querySelector(".bb-team-tabs").before(agreementNotice);bindForm(agreementNotice,async(f,form,status)=>{if(!f.has("agree"))return;requireData(await client.rpc("society_crown_agree",{p_season:season.id,p_acknowledged:true,p_register:false}));agreementNotice.remove();});
+ }
  setupTeamTabs(target);
  const readingRoot=q(target,"team-reading-root");
  if(teamId===myTeam)await c.crownReading(season,readingRoot,true);

@@ -341,8 +341,7 @@
     seasonQuery=chosen?seasonQuery.eq("id",chosen):seasonQuery.eq("starts_on",edition.start);
     const r=await seasonQuery.maybeSingle();if(r.error||!r.data)return;
     const season=r.data.id,m=await client.rpc("society_my_team",{p_season:season});
-    const visible=edition.start==="2027-01-01"&&chicago()<edition.start&&!isStaff()?await client.rpc("society_crown_teams_visible",{p_season:season}):{data:true};
-    const myTeam=m.error||visible.data!==true?null:m.data;
+    const myTeam=m.error?null:m.data;
     let teams=[];
     if(isStaff()){
       const staffTeams=await client.rpc("society_hq_scores",{p_season:season});
@@ -401,21 +400,19 @@
     if(r.error){target.innerHTML="<h2>Competition unavailable</h2><p>We couldn’t load the current season.</p>";return}
     if(!r.data){target.dataset.seasonStatus="none";target.innerHTML='<h2>'+esc(edition.label)+' Crown is being prepared</h2><p>Your new season will start with a fresh scoreboard. Previous seasons are not shown here.</p><div class="bb-team-gates">'+[0,1,2].map((n)=>'<article class="bb-team-gate">'+emblem([0,8,15][n])+'<h3>'+esc(edition.year===2027&&edition.month===1?januaryTeams[n]:"Team "+(n+1))+'</h3><p>Awaiting HQ setup</p></article>').join("")+'</div><p class="bb-empty">Your team and book logging will be available when the new season is prepared and opens.</p>';return}
     const season=r.data;target.dataset.seasonStatus=season.status;
-    const visibility=await client.rpc("society_crown_teams_visible",{p_season:season.id});
-    const revealed=visibility.error?season.starts_on!=="2027-01-01"||season.status!=="upcoming":visibility.data===true;target.dataset.crownRevealed=String(revealed);
     const preseason=season.starts_on==="2027-01-01"&&season.status==="upcoming"&&chicago()<season.starts_on;
     let enroll=await client.rpc("society_crown_own_enrollment",{p_season:season.id});
-    if(enroll.error&&visibility.error){const old=await client.from("crown_enrollments").select("id,team_id,status").eq("user_id",user.id).eq("season_id",season.id).maybeSingle();enroll={...old,data:old.data&&!revealed?{...old.data,team_id:null,status:"pending"}:old.data};}
+    if(enroll.error)enroll=await client.from("crown_enrollments").select("id,team_id,status").eq("user_id",user.id).eq("season_id",season.id).maybeSingle();
     if(enroll.error){target.innerHTML="<h2>Competition unavailable</h2><p>Your team assignment could not be loaded.</p>";return}
-    const enrolled=enroll.data?.status==="approved"&&!!enroll.data.team_id;
+    const enrolled=enroll.data?.status==="approved"&&!!enroll.data.team_id;target.dataset.myTeam=enrolled?enroll.data.team_id:"";
     const team=enrolled?await client.from("crown_teams").select("name,emoji").eq("id",enroll.data.team_id).eq("season_id",season.id).maybeSingle():{data:null};
     const dateText=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
     const giftingDay=new Date(Date.parse(season.ends_on+"T00:00:00Z")+86400000).toISOString().slice(0,10);
     const dates=esc(dateText(season.starts_on)+" – "+dateText(season.ends_on));
-    const crownDateNotice=chicago()>season.ends_on?"Reading and page logging are closed. HQ announces the winners and gifting assignments on "+dateText(giftingDay)+".":season.status==="upcoming"?(preseason?(revealed?"Preseason is open! Meet your team and preview page logging. Submissions unlock January 1 at midnight Central.":"Team assignments are sealed until the High Council reveals them on or after December 30. Page logging opens January 1 at midnight Central."):"The season opens when its teams and leaders are ready."): "Reading and logging close at 11:59 PM Central on "+dateText(season.ends_on)+".";
+    const crownDateNotice=chicago()>season.ends_on?"Reading and page logging are closed. HQ announces the winners and gifting assignments on "+dateText(giftingDay)+".":season.status==="upcoming"?(preseason?"Your team opens as soon as HQ assigns you! Meet your Besties and preview page logging. Submissions unlock January 1 at midnight Central.":"The season opens when its teams and leaders are ready."): "Reading and logging close at 11:59 PM Central on "+dateText(season.ends_on)+".";
     target.innerHTML='<div class="bb-section-head"><h2>'+esc(season.name)+'</h2><span class="bb-tag">'+dates+' · '+esc(season.status)+'</span></div><div class="bb-crown-calendar"><span>♛ <strong>Winner &amp; gifting day</strong> · '+esc(dateText(giftingDay))+'</span><p>'+esc(crownDateNotice)+'</p>'+link("crown-society.html","Read rules & FAQs","bb-btn light")+'</div><div class="bb-cards"><div class="bb-card"><p class="bb-kicker">My team</p><h3>'+esc(team.data?.name||"Not assigned")+'</h3></div><div class="bb-card"><p class="bb-kicker">Official reveals</p><h3>8th · 16th · 24th</h3><p>7 AM Central</p></div><div class="bb-card"><p class="bb-kicker">Live team progress</p><h3>Private Chambers</h3><p>Only your own team and HQ can see your live score.</p></div></div>';
     const teamList=await client.from("crown_teams").select("id,name,emoji").eq("season_id",season.id).order("name");
-    const gates=(!revealed&&!isStaff()||teamList.error?[]:teamList.data||[]);
+    const gates=(teamList.error?[]:teamList.data||[]);
     if(enrolled&&!gates.some(t=>t.id===enroll.data.team_id)&&team.data)gates.push({...team.data,id:enroll.data.team_id});
     if(gates.length)target.insertAdjacentHTML("afterbegin",'<div class="bb-gate-heading"><span>✦</span><h2>Enter the Crown Chambers</h2><p>Enter your own team. Other team scores stay sealed until the next official reveal.</p></div><div class="bb-team-gates">'+gates.map((t,i)=>{const mine=enrolled&&t.id===enroll.data.team_id;return '<article class="bb-team-gate '+(mine?"mine":"")+'" data-team-tint="'+teamTint(t.name,i)+'">'+emblem(teamEmblem(t.name,i))+'<h3>'+esc(t.name)+'</h3>'+(mine?link("team-chambers.html","Enter my team"):'<span class="bb-gate-lock">'+(enrolled?"Team members only":"Awaiting assignment")+'</span>')+'</article>';}).join("")+'</div>');
     // Existing members can acknowledge without changing their team assignment.
@@ -430,7 +427,7 @@
       target.insertAdjacentHTML("afterend",'<div class="bb-crown-hall-grid"><section class="bb-card"><div class="bb-section-head"><h2>♛ Crown Announcements</h2><span class="bb-tag">From HQ</span></div><div class="bb-list bb-scroll-list" id="crown-announcements">Opening the bulletin…</div></section><section class="bb-card bb-reveal-panel"><h2>Crown Score Reveals</h2><p>The last official snapshot remains visible until the next reveal.</p><div id="crown-report" class="bb-list"><p>Opening the Crown seal…</p></div></section></div>');
       await crownAnnouncements(season,$("crown-announcements"));await crownReport(season,$("crown-report"),enrolled||isStaff());setInterval(()=>{if(document.visibilityState==="visible")crownCountdown($("crown-report"))},1000);setInterval(()=>{if(document.visibilityState==="visible")crownReport(season,$("crown-report"),enrolled||isStaff()).catch(()=>{})},30000);
     }
-    if(!enrolled){target.insertAdjacentHTML("beforeend",'<p class="bb-empty bb-section">' + (preseason&&!revealed?"Your team will be revealed when HQ opens preseason.":"HQ will confirm team assignments. Your private team menu will appear when assigned.") + '</p>'+(enroll.data?'<span class="bb-tag">Enrollment '+esc(enroll.data.status)+'</span>':""));return}
+    if(!enrolled){target.insertAdjacentHTML("beforeend",'<p class="bb-empty bb-section">' + (preseason?"Your Team Chambers will open automatically as soon as HQ assigns your team.":"HQ will confirm team assignments. Your private team menu will appear when assigned.") + '</p>'+(enroll.data?'<span class="bb-tag">Enrollment '+esc(enroll.data.status)+'</span>':""));return}
     target.insertAdjacentHTML("beforeend",'<div class="bb-action-row bb-section">'+link("team-chambers.html","Enter "+(team.data?.name||"my Team Chambers"))+'</div>');
     // The lobby deliberately never queries live team scores or reading logs.
     // Members can see their own live totals in the private Team Chambers.
@@ -562,7 +559,7 @@
       if(target&&["upcoming","none"].includes(target.dataset.seasonStatus)){
         const {data}=await client.from("crown_seasons").select("id,status").eq(target.dataset.seasonId?"id":"starts_on",target.dataset.seasonId||edition.start).maybeSingle();
         if(data?.status&&data.status!==target.dataset.seasonStatus){location.reload();return;}
-        if(data&&edition.start==="2027-01-01"&&target.dataset.crownRevealed!==undefined){const visible=await client.rpc("society_crown_teams_visible",{p_season:data.id});if(!visible.error&&String(visible.data===true)!==target.dataset.crownRevealed)location.reload();}
+        if(data&&edition.start==="2027-01-01"&&target.dataset.myTeam!==undefined){const assigned=await client.rpc("society_my_team",{p_season:data.id});if(!assigned.error&&String(assigned.data||"")!==target.dataset.myTeam)location.reload();}
       }
     }
   }
